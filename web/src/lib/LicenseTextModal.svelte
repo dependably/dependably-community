@@ -126,7 +126,7 @@
     font-family: var(--mono, 'JetBrains Mono', ui-monospace, monospace);
     font-size: 12px;
     white-space: pre-wrap;
-    word-break: break-word;
+    overflow-wrap: anywhere;
     margin: 0;
     color: var(--text);
   }

@@ -114,7 +114,7 @@ public class SmtpMailSender
             await client.AuthenticateAsync(transport.Username, transport.Password, cts.Token).ConfigureAwait(false);
         }
 
-        await client.SendAsync(message, cts.Token).ConfigureAwait(false);
+        await client.SendAsync(new MailKit.SendRequest(message), cts.Token).ConfigureAwait(false);
         await client.DisconnectAsync(true, cts.Token).ConfigureAwait(false);
     }
 

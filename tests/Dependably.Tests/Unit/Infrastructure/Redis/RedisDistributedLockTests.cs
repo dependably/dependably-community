@@ -110,7 +110,7 @@ public sealed class RedisDistributedLockTests
         _db.StringSetAsync(Arg.Any<RedisKey>(), Arg.Any<RedisValue>(), Arg.Any<TimeSpan?>(), Arg.Any<When>())
             .Returns(true);
         _db.ScriptEvaluateAsync(Arg.Any<string>(), Arg.Any<RedisKey[]>(), Arg.Any<RedisValue[]>())
-            .Returns<Task<RedisResult>>(_ => throw new RedisConnectionException(ConnectionFailureType.SocketFailure, "boom"));
+            .Returns<Task<RedisResult>>(_ => throw new RedisConnectionException(ConnectionFailureType.SocketFailure, CommandFlags.None, "boom", null, CommandStatus.Unknown));
 
         var handle = await new RedisDistributedLock(_redis, TimeProvider.System).TryAcquireAsync("k", TimeSpan.FromSeconds(5));
         Assert.NotNull(handle);
@@ -123,7 +123,7 @@ public sealed class RedisDistributedLockTests
     {
         // Fail-closed contract — better to deny than risk dual acquisition.
         _db.StringSetAsync(Arg.Any<RedisKey>(), Arg.Any<RedisValue>(), Arg.Any<TimeSpan?>(), Arg.Any<When>())
-            .Returns<Task<bool>>(_ => throw new RedisConnectionException(ConnectionFailureType.SocketFailure, "down"));
+            .Returns<Task<bool>>(_ => throw new RedisConnectionException(ConnectionFailureType.SocketFailure, CommandFlags.None, "down", null, CommandStatus.Unknown));
 
         await Assert.ThrowsAsync<RedisConnectionException>(() =>
             new RedisDistributedLock(_redis, TimeProvider.System).TryAcquireAsync("k", TimeSpan.FromSeconds(5)));

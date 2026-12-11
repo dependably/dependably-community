@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.3] - 2026-12-10
+
+A security and maintenance release. No configuration changes or upgrade steps are needed.
+
+### Security
+
+- **The images are built on .NET 10.0.16, which fixes a runtime denial-of-service advisory**
+  (CVE-2026-128145, GHSA-jhxf-6qff-p2jg). The application ships self-contained, so the runtime
+  comes from the build image; the previous images carried 10.0.13. `Microsoft.Bcl.Cryptography`,
+  which the same advisory flags and which reached the management plane through the JWT
+  libraries, is pinned to 10.0.16.
+
+- **The web frontend's `dompurify` moved to 3.5.1 for two template-sanitization bypasses**
+  (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j). Both affect the `SAFE_FOR_TEMPLATES` option,
+  which the frontend does not set, so rendered Markdown was not exposed. The bump clears the
+  `sca-frontend` audit.
+
+- **The test project's `Microsoft.AspNetCore.WebUtilities` moved to 2.3.15 for a denial-of-service
+  advisory** (CVE-2026-118750, GHSA-6527-9fp8-r4x6, fixed in 2.3.14). The vulnerable 2.3.0 reached the tests
+  transitively through `Microsoft.AspNetCore.Http` and failed the `sca-backend` audit. The shipped
+  application never referenced this package, so it is unaffected.
+
+- **The RPM signing-key route respects proxy passthrough off and the per-organization air-gap
+  setting.** With no RPM PGP trust anchor pinned, `GET /rpm/repodata/RPM-GPG-KEY` (and its
+  `repomd.xml.key` alias) fetched the key from the organization's upstream and relayed it, even
+  with proxy passthrough off or the organization air-gapped. It now answers `404` and sends
+  nothing upstream, as the package and repodata routes already do. A pinned trust anchor is
+  still served whatever the passthrough setting, because it is the operator's own key. As with
+  the RPM package route, an organization with no settings row is treated as passthrough off.
+
+### Changed
+
+- **Third-party packages are brought up to date.** Backend: the ASP.NET Core 10 servicing
+  packages (10.0.16), the JWT and OpenID Connect libraries (8.25.0), MailKit 5, StackExchange.Redis
+  3, OpenTelemetry 1.21, BouncyCastle 2.7, the AWS S3 SDK 4.1, Dapper, Npgsql 8.0.9 and SQLite
+  3.53. Frontend: Svelte 5.60, `marked` 18.4 and the zxcvbn password estimator 4. The build
+  images move to Node 26.15. No configuration changes are needed.
+
+- **The system console shows the running version** in a footer, as the tenant sidebar does.
+
 ## [0.14.2] - 2026-10-24
 
 The application is unchanged from 0.14.1. No upgrade steps are needed.

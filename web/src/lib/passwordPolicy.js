@@ -4,7 +4,7 @@
 // submits before the round-trip. Any policy change must be made in BOTH
 // places, with the server treated as source of truth.
 
-import { zxcvbn, zxcvbnOptions } from '@zxcvbn-ts/core'
+import { ZxcvbnFactory } from '@zxcvbn-ts/core'
 import * as zxcvbnCommonPackage from '@zxcvbn-ts/language-common'
 import * as zxcvbnEnPackage from '@zxcvbn-ts/language-en'
 
@@ -13,15 +13,14 @@ export const MAX_BYTES_UTF8 = 72
 export const MIN_ZXCVBN_SCORE = 3
 export const ALWAYS_BLOCKED = ['dependably']
 
-let configured = false
+let estimator = null
 function ensureConfigured() {
-  if (configured) return
-  zxcvbnOptions.setOptions({
+  if (estimator) return
+  estimator = new ZxcvbnFactory({
     translations: zxcvbnEnPackage.translations,
     graphs: zxcvbnCommonPackage.adjacencyGraphs,
     dictionary: { ...zxcvbnCommonPackage.dictionary, ...zxcvbnEnPackage.dictionary },
   })
-  configured = true
 }
 
 function normalize(value) {
@@ -76,7 +75,7 @@ export function evaluatePassword(password, context = {}) {
     emailLocalPart(context.email),
     context.tenantSlug,
   ].filter(Boolean)
-  const result = zxcvbn(pw, userInputs)
+  const result = estimator.check(pw, userInputs)
   if (result.score < MIN_ZXCVBN_SCORE) {
     return {
       verdict: 'low_entropy',

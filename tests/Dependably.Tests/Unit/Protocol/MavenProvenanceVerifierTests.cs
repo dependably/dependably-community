@@ -330,7 +330,6 @@ public sealed class MavenProvenanceVerifierTests
         using var ms = new MemoryStream();
         using (var armoredOut = new ArmoredOutputStream(ms))
         {
-            armoredOut.SetHeader("Version", "Dependably-Test");
             var sig = sigGen.Generate();
             sig.Encode(armoredOut);
         }

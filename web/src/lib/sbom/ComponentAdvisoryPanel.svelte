@@ -112,7 +112,6 @@
   /** @type {{ loading: boolean, error: boolean, detail: any }|null} */
   let openDetail = null
   // Deliberately a plain Map: reactivity is driven by `openDetail`, not by this cache.
-  // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const detailCache = new Map()
 
   async function toggleRemediation(advisory) {

@@ -10,6 +10,9 @@
   import { applyUserContext } from '../lib/userContext.js'
   import SystemLogin from './SystemLogin.svelte'
   import SystemDashboard from './SystemDashboard.svelte'
+
+  // Web build version (Vite define), shown in the bottom-left corner like the tenant sidebar.
+  const version = __APP_VERSION__
   import SystemTenants from './SystemTenants.svelte'
   import SystemUserLookup from './SystemUserLookup.svelte'
   import SystemAudit from './SystemAudit.svelte'
@@ -167,6 +170,10 @@
         {/if}
       </RouteView>
     </main>
+
+    <footer class="shell-footer">
+      <span class="shell-version">{$t('nav.version')} {version}</span>
+    </footer>
   </div>
 {/if}
 
@@ -216,4 +223,15 @@
   /* No padding here: the shell owns no gutter. Every system page roots at `.page`,
      which sets the 24px gutter — matching the tenant shell in App.svelte. */
   .main-content { flex: 1; }
+  .shell-footer {
+    display: flex;
+    align-items: center;
+    padding: 6px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .shell-version {
+    font-size: 12px;
+    color: var(--text2);
+    white-space: nowrap;
+  }
 </style>

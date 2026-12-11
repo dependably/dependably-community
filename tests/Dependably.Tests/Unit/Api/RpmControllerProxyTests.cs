@@ -16,6 +16,9 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using WireMock.RequestBuilders;
+using WireMock.ResponseBuilders;
+using WireMock.Server;
 
 namespace Dependably.Tests.Unit.Api;
 
@@ -79,15 +82,15 @@ public sealed class RpmControllerProxyTests : IAsyncLifetime
     /// <see cref="UpstreamRegistryResolver"/> returns a non-empty list and the proxy path runs.
     /// Without this the org has zero configured rpm registries (proxying disabled = 404).
     /// </summary>
-    private async Task SeedRpmRegistryAsync()
+    private async Task SeedRpmRegistryAsync(string url = "https://rpm.example.test/repo")
     {
         await using var conn = await _db.OpenAsync();
         await conn.ExecuteAsync(
             """
             INSERT INTO upstream_registry (id, org_id, ecosystem, url, position)
-            VALUES (@id, @orgId, 'rpm', 'https://rpm.example.test/repo', 0)
+            VALUES (@id, @orgId, 'rpm', @url, 0)
             """,
-            new { id = Guid.NewGuid().ToString("N"), orgId = _orgId });
+            new { id = Guid.NewGuid().ToString("N"), orgId = _orgId, url });
     }
 
     /// <summary>
@@ -1050,6 +1053,122 @@ public sealed class RpmControllerProxyTests : IAsyncLifetime
         Assert.IsType<NotFoundResult>(result);
     }
 
+    private static readonly byte[] UpstreamKey =
+        System.Text.Encoding.ASCII.GetBytes("-----BEGIN PGP PUBLIC KEY BLOCK-----\nupstream-key\n");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GpgKey_UpstreamOff_NoAnchor_Returns404_AndSendsNothingUpstream(bool airGapped)
+    {
+        using var upstream = StartKeyUpstream();
+        await SeedRpmRegistryAsync(upstream.Urls[0]);
+        await SetUpstreamOffAsync(airGapped);
+        var ctl = BuildController(proxy: BuildRealProxy());
+
+        var result = await ctl.GpgKey(default);
+
+        Assert.IsType<NotFoundResult>(result);
+        Assert.Empty(upstream.LogEntries);
+    }
+
+    [Fact]
+    public async Task GpgKey_NoSettingsRow_Returns404_AndSendsNothingUpstream()
+    {
+        // The package route treats a missing settings row as passthrough off; the key route agrees.
+        using var upstream = StartKeyUpstream();
+        await SeedRpmRegistryAsync(upstream.Urls[0]);
+        await using (var conn = await _db.OpenAsync())
+        {
+            await conn.ExecuteAsync("DELETE FROM org_settings WHERE org_id = @orgId", new { orgId = _orgId });
+        }
+        var ctl = BuildController(proxy: BuildRealProxy());
+
+        var result = await ctl.GpgKey(default);
+
+        Assert.IsType<NotFoundResult>(result);
+        Assert.Empty(upstream.LogEntries);
+    }
+
+    [Fact]
+    public async Task GpgKey_PassthroughOn_NoAnchor_RelaysUpstreamKey()
+    {
+        using var upstream = StartKeyUpstream();
+        await SeedRpmRegistryAsync(upstream.Urls[0]);
+        var ctl = BuildController(proxy: BuildRealProxy());
+
+        var result = await ctl.GpgKey(default);
+
+        var fc = Assert.IsType<FileContentResult>(result);
+        Assert.Equal(UpstreamKey, fc.FileContents);
+        Assert.Single(upstream.LogEntries);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GpgKey_UpstreamOff_PinnedAnchor_ServesPinnedKey_AndSendsNothingUpstream(bool airGapped)
+    {
+        // The pinned key is the operator's own, so it is served whatever the passthrough state.
+        using var upstream = StartKeyUpstream();
+        await SeedRpmRegistryAsync(upstream.Urls[0]);
+        await SetUpstreamOffAsync(airGapped);
+        const string armored = "-----BEGIN PGP PUBLIC KEY BLOCK-----\npinned-operator-key\n-----END PGP PUBLIC KEY BLOCK-----";
+        var anchors = new StubPerOrgTrustAnchorStore();
+        anchors.AddAnchor(_orgId, "rpm", new TrustAnchorMaterial { AnchorKind = "pgp", Material = armored });
+        var ctl = BuildController(proxy: BuildRealProxy(), keyAnchors: anchors);
+
+        var result = await ctl.GpgKey(default);
+
+        var fc = Assert.IsType<FileContentResult>(result);
+        Assert.Equal(armored, System.Text.Encoding.UTF8.GetString(fc.FileContents));
+        Assert.Empty(upstream.LogEntries);
+    }
+
+    private static WireMockServer StartKeyUpstream()
+    {
+        var server = WireMockServer.Start();
+        server.Given(Request.Create().WithPath("/RPM-GPG-KEY").UsingGet())
+              .RespondWith(Response.Create().WithStatusCode(200).WithBody(UpstreamKey));
+        return server;
+    }
+
+    /// <summary>Turns upstream fetching off for the org: passthrough off, or the org air-gapped.</summary>
+    private async Task SetUpstreamOffAsync(bool airGapped)
+    {
+        await using var conn = await _db.OpenAsync();
+        await conn.ExecuteAsync(
+            airGapped
+                ? "UPDATE org_settings SET air_gapped = 1 WHERE org_id = @orgId"
+                : "UPDATE org_settings SET proxy_passthrough_enabled = 0 WHERE org_id = @orgId",
+            new { orgId = _orgId });
+    }
+
+    /// <summary>
+    /// A real <see cref="RpmUpstreamProxy"/> over a plain HTTP client, so a test can count the
+    /// requests that reach a WireMock upstream rather than trusting a stub's call flag.
+    /// </summary>
+    private RpmUpstreamProxy BuildRealProxy()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Rpm:UpstreamMode"] = "passthrough",
+            ["Rpm:GpgKeyTtl"] = "1.00:00:00",
+        }).Build();
+        return new RpmUpstreamProxy(new RpmUpstreamProxyServices(
+            new PlainHttpClientFactory(),
+            new TieredBlobStorage(_blobs, _blobs),
+            _db,
+            new MemoryCache(new MemoryCacheOptions()),
+            config,
+            new DisabledAirGap(),
+            new AllowAllValidator(),
+            NullLogger<RpmUpstreamProxy>.Instance,
+            TimeProvider.System,
+            new StubPerOrgTrustAnchorStore(),
+            new RpmPrimaryMapCache(RpmPrimaryMapCache.DefaultSizeLimitBytes)));
+    }
+
     // ── Upload passthrough refusal ────────────────────────────────────────────
 
     [Fact]
@@ -1608,7 +1727,7 @@ public sealed class RpmControllerProxyTests : IAsyncLifetime
 
     private RpmController BuildController(
         IRpmUpstreamProxy? proxy = null, IBlobStore? cacheOverride = null,
-        StubPerOrgTrustAnchorStore? trustStore = null)
+        StubPerOrgTrustAnchorStore? trustStore = null, StubPerOrgTrustAnchorStore? keyAnchors = null)
     {
         var http = new DefaultHttpContext();
         http.Request.Scheme = "https";
@@ -1668,7 +1787,8 @@ public sealed class RpmControllerProxyTests : IAsyncLifetime
             Staging: new Dependably.Infrastructure.StagingOptions(System.IO.Path.GetTempPath(), 0),
             Licenses: new LicenseRepository(_db, TimeProvider.System, TestNormalizers.License(_db)),
             UpstreamClient: upstreamClient,
-            Proxy: proxy);
+            Proxy: proxy,
+            TrustStore: keyAnchors);
 
         return new RpmController(svc)
         {
@@ -1811,6 +1931,11 @@ public sealed class RpmControllerProxyTests : IAsyncLifetime
             LastUpstreamBase = upstreamBase;
             return Task.FromResult(_gpgKey);
         }
+    }
+
+    private sealed class PlainHttpClientFactory : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new();
     }
 
     private sealed class NullHttpClientFactory : IHttpClientFactory

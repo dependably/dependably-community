@@ -1573,7 +1573,7 @@ public sealed class OciControllerProxyTests : IAsyncLifetime
         var ctl = BuildControllerForOrgWithAuth(_orgId, rawToken, BuildResolver());
         var result = await ctl.Delete($"{repo}/manifests/{digest}", default);
 
-        var objResult = Assert.IsAssignableFrom<StatusCodeResult>(result);
+        var objResult = Assert.IsType<StatusCodeResult>(result, exactMatch: false);
         Assert.Equal(StatusCodes.Status204NoContent, objResult.StatusCode);
 
         // ── Physical blob must still exist (org B still references it) ────────
@@ -1625,7 +1625,7 @@ public sealed class OciControllerProxyTests : IAsyncLifetime
         var ctl = BuildControllerForOrgWithAuth(_orgId, rawToken, BuildResolver());
         var result = await ctl.Delete($"{repo}/manifests/{digest}", default);
 
-        Assert.IsAssignableFrom<StatusCodeResult>(result);
+        Assert.IsType<StatusCodeResult>(result, exactMatch: false);
 
         // Only org — blob must have been physically deleted.
         Assert.False(await _registryBlobs.ExistsAsync(blobKey),

@@ -190,7 +190,7 @@ public sealed class OciBlobPresignRedirectTests : IAsyncLifetime
         // The local backend does not implement IPresignedReadBlobStore at all, so "unsupported"
         // is a compile-time fact the serve path reads by type test — never an error the client
         // could see.
-        Assert.IsNotAssignableFrom<IPresignedReadBlobStore>(new LocalBlobStore(NewTempRoot()));
+        Assert.IsNotType<IPresignedReadBlobStore>(new LocalBlobStore(NewTempRoot()), exactMatch: false);
 
         var local = new InMemoryBlobStore(_clock);
         string digest = await SeedBlobAsync(RandomBytes(), _orgId, into: local);

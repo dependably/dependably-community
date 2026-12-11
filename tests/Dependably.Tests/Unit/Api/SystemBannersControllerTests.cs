@@ -81,7 +81,7 @@ public sealed class SystemBannersControllerTests : IAsyncLifetime
     {
         var ctrl = BuildController();
         var result = Assert.IsType<OkObjectResult>(await ctrl.List(CancellationToken.None));
-        var list = Assert.IsAssignableFrom<IReadOnlyList<Banner>>(result.Value);
+        var list = Assert.IsType<IReadOnlyList<Banner>>(result.Value, exactMatch: false);
         Assert.Empty(list);
     }
 
@@ -92,7 +92,7 @@ public sealed class SystemBannersControllerTests : IAsyncLifetime
         await ctrl.Create(ValidCreateRequest(), CancellationToken.None);
 
         var result = Assert.IsType<OkObjectResult>(await ctrl.List(CancellationToken.None));
-        var list = Assert.IsAssignableFrom<IReadOnlyList<Banner>>(result.Value);
+        var list = Assert.IsType<IReadOnlyList<Banner>>(result.Value, exactMatch: false);
         Assert.Single(list);
         Assert.Equal("system", list[0].Scope);
     }
@@ -200,7 +200,7 @@ public sealed class SystemBannersControllerTests : IAsyncLifetime
         Assert.IsType<NoContentResult>(result);
 
         var list = Assert.IsType<OkObjectResult>(await ctrl.List(CancellationToken.None));
-        var updated = Assert.IsAssignableFrom<IReadOnlyList<Banner>>(list.Value).Single(b => b.Id == banner.Id);
+        var updated = Assert.IsType<IReadOnlyList<Banner>>(list.Value, exactMatch: false).Single(b => b.Id == banner.Id);
         Assert.Equal("warn", updated.Severity);
     }
 
@@ -234,7 +234,7 @@ public sealed class SystemBannersControllerTests : IAsyncLifetime
         Assert.IsType<NoContentResult>(result);
 
         var list = Assert.IsType<OkObjectResult>(await ctrl.List(CancellationToken.None));
-        Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<Banner>>(list.Value));
+        Assert.Empty(Assert.IsType<IReadOnlyList<Banner>>(list.Value, exactMatch: false));
     }
 
     [Fact]

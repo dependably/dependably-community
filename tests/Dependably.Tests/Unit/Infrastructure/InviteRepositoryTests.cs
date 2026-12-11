@@ -205,7 +205,7 @@ public sealed class InviteRepositoryTests : IClassFixture<InMemoryDbFixture>
             new CreateInviteRequest("overflow@x.test", "member"),
             CancellationToken.None);
 
-        var bad = Assert.IsAssignableFrom<Microsoft.AspNetCore.Mvc.ObjectResult>(result);
+        var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.ObjectResult>(result, exactMatch: false);
         Assert.Equal(422, bad.StatusCode);  // ValidationErrorAction returns 422 (Unprocessable Entity)
     }
 

@@ -65,7 +65,6 @@
   let expandedKey = null
   let expandedDetail = null      // { loading, error, detail } for the open row, or null
   // Deliberately a plain Map — reactivity is driven by `expandedDetail`, not this cache.
-  // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const detailCache = new Map()  // `${osvId}::${ecosystem}::${packageName}::${version}` -> loaded { loading, error, detail }
   // Request sequence — page/filter/sort changes can fire overlapping loads; a response whose
   // token no longer matches the latest issued request is stale and must not overwrite newer state.

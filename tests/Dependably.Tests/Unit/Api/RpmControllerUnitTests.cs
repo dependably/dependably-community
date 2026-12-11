@@ -433,7 +433,7 @@ public sealed class RpmControllerUnitTests : IAsyncLifetime
 
         var result = await _controller.Download(filename, CancellationToken.None);
 
-        var file = Assert.IsAssignableFrom<FileResult>(result);
+        var file = Assert.IsType<FileResult>(result, exactMatch: false);
         Assert.Equal("application/x-rpm", file.ContentType);
         Assert.Equal(filename, file.FileDownloadName);
     }

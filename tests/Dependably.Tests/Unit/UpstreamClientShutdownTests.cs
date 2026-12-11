@@ -96,7 +96,7 @@ public sealed class UpstreamClientShutdownTests
         });
         if (ex is not null)
         {
-            Assert.IsAssignableFrom<OperationCanceledException>(ex);
+            Assert.IsType<OperationCanceledException>(ex, exactMatch: false);
         }
 
         // The cached blob is the proof the shared fetch survived the disconnect. Poll briefly —

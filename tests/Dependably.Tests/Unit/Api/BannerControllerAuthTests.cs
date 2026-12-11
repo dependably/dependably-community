@@ -217,7 +217,7 @@ public sealed class BannerControllerAuthTests : IAsyncLifetime
         var ctrl = BuildController(userId, "auditor");
         var okResult = Assert.IsType<OkObjectResult>(await ctrl.GetActive(CancellationToken.None));
 
-        var active = Assert.IsAssignableFrom<IEnumerable<Banner>>(okResult.Value);
+        var active = Assert.IsType<IEnumerable<Banner>>(okResult.Value, exactMatch: false);
         var activeList = active.ToList();
 
         Assert.Contains(activeList, b => b.Id == visibleBanner.Id);

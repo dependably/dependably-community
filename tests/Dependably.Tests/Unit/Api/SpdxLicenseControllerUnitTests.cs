@@ -56,7 +56,7 @@ public sealed class SpdxLicenseControllerUnitTests
         var result = await controller.List(q: null, includeDeprecated: false, limit: null, CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(result);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<SpdxLicense>>(ok.Value);
+        var rows = Assert.IsType<IReadOnlyList<SpdxLicense>>(ok.Value, exactMatch: false);
         Assert.NotEmpty(rows);
         // No-query path returns alphabetically up to the (clamped) limit. Verify the
         // deprecated filter took effect — no deprecated rows in the result set.
@@ -75,7 +75,7 @@ public sealed class SpdxLicenseControllerUnitTests
         var result = await controller.List(q: "gpl", includeDeprecated: false, limit: null, CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(result);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<SpdxLicense>>(ok.Value);
+        var rows = Assert.IsType<IReadOnlyList<SpdxLicense>>(ok.Value, exactMatch: false);
         Assert.NotEmpty(rows);
         Assert.All(rows, r => Assert.True(
             r.Identifier.Contains("GPL", StringComparison.OrdinalIgnoreCase)
@@ -97,7 +97,7 @@ public sealed class SpdxLicenseControllerUnitTests
         var result = await controller.List(q: "gpl", includeDeprecated: true, limit: null, CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(result);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<SpdxLicense>>(ok.Value);
+        var rows = Assert.IsType<IReadOnlyList<SpdxLicense>>(ok.Value, exactMatch: false);
         Assert.Contains(rows, r => r.Identifier == "GPL-2.0");
     }
 
@@ -115,7 +115,7 @@ public sealed class SpdxLicenseControllerUnitTests
         var result = await controller.List(q: null, includeDeprecated: true, limit: 9999, CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(result);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<SpdxLicense>>(ok.Value);
+        var rows = Assert.IsType<IReadOnlyList<SpdxLicense>>(ok.Value, exactMatch: false);
         Assert.True(rows.Count <= 500);
         Assert.True(rows.Count >= 5);
     }
@@ -132,7 +132,7 @@ public sealed class SpdxLicenseControllerUnitTests
         var result = await controller.List(q: null, includeDeprecated: false, limit: 0, CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(result);
-        var rows = Assert.IsAssignableFrom<IReadOnlyList<SpdxLicense>>(ok.Value);
+        var rows = Assert.IsType<IReadOnlyList<SpdxLicense>>(ok.Value, exactMatch: false);
         Assert.Single(rows); // clamped to 1
     }
 

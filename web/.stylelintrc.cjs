@@ -13,6 +13,7 @@ module.exports = {
     'media-feature-range-notation': null,
     'alpha-value-notation': null,
     'color-function-notation': null,
+    'color-function-alias-notation': null,
     'hue-degree-notation': null,
     'value-keyword-case': null,
     'keyframes-name-pattern': null,
@@ -26,6 +27,5 @@ module.exports = {
     'no-empty-source': null,
     'no-invalid-double-slash-comments': null,
     'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['global'] }],
-    'declaration-block-single-line-max-declarations': null,
   },
 }

@@ -28,7 +28,7 @@ public sealed class UpstreamRegistryControllerProtocolTests
 
         Assert.Equal(StatusCodes.Status422UnprocessableEntity, ((ObjectResult)result).StatusCode);
         var list = Assert.IsType<OkObjectResult>(await b.UpstreamRegistryController.List(CancellationToken.None));
-        Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<UpstreamRegistryEntry>>(list.Value));
+        Assert.Empty(Assert.IsType<IReadOnlyList<UpstreamRegistryEntry>>(list.Value, exactMatch: false));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class UpstreamRegistryControllerProtocolTests
         Assert.Equal("mirror", entry.Protocol);
 
         var list = Assert.IsType<OkObjectResult>(await b.UpstreamRegistryController.List(CancellationToken.None));
-        var entries = Assert.IsAssignableFrom<IReadOnlyList<UpstreamRegistryEntry>>(list.Value);
+        var entries = Assert.IsType<IReadOnlyList<UpstreamRegistryEntry>>(list.Value, exactMatch: false);
         var listed = Assert.Single(entries, e => e.Ecosystem == "terraform");
         Assert.Equal("mirror", listed.Protocol);
     }
@@ -80,7 +80,7 @@ public sealed class UpstreamRegistryControllerProtocolTests
         Assert.Null(entry.Protocol);
 
         var list = Assert.IsType<OkObjectResult>(await b.UpstreamRegistryController.List(CancellationToken.None));
-        var entries = Assert.IsAssignableFrom<IReadOnlyList<UpstreamRegistryEntry>>(list.Value);
+        var entries = Assert.IsType<IReadOnlyList<UpstreamRegistryEntry>>(list.Value, exactMatch: false);
         Assert.Null(Assert.Single(entries, e => e.Ecosystem == "terraform").Protocol);
     }
 }

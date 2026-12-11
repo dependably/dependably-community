@@ -9,6 +9,8 @@ set -euo pipefail
 : "${GITHUB_TOKEN:?GITHUB_TOKEN must be set (masked CI/CD variable)}"
 : "${CI_COMMIT_TAG:?CI_COMMIT_TAG must be set (job only fires on tag pipelines)}"
 : "${CI_COMMIT_SHA:?CI_COMMIT_SHA must be set}"
+: "${RELEASE_SIGNING_KEY_B64:?RELEASE_SIGNING_KEY_B64 must be set (protected + masked CI/CD variable: base64 of the SSH signing key)}"
+: "${RELEASE_BOT_EMAIL:?RELEASE_BOT_EMAIL must be set (a verified email of the GitHub account that holds the signing key)}"
 
 EXPECTED_REPO="dependably/dependably-community"
 TAG="$CI_COMMIT_TAG"
@@ -16,8 +18,32 @@ VERSION="${TAG#v}"
 
 echo "Mirroring release $TAG (version $VERSION) to GitHub"
 
-git config user.email "ci@dependably"
+# GitHub marks a commit Verified only when the committer email is a verified
+# address on the account the signing key is registered to, so the identity is a
+# CI/CD variable that travels with the key rather than a literal here.
+git config user.email "$RELEASE_BOT_EMAIL"
 git config user.name  "Dependably Release Bot"
+
+# SSH signing key. The variable holds the private key base64-encoded onto one
+# line, the only form GitLab can mask. It is decoded into a 0600 temp file
+# (ssh-keygen refuses a private key with wider permissions) that the EXIT trap
+# removes. The allowed-signers file pins this one key to the bot identity; the
+# pre-push verification below reads it.
+SIGNING_DIR=$(mktemp -d)
+MSG_FILE=$(mktemp)
+trap 'rm -rf "$SIGNING_DIR" "$MSG_FILE"' EXIT
+SIGNING_KEY="$SIGNING_DIR/signing_key"
+ALLOWED_SIGNERS="$SIGNING_DIR/allowed_signers"
+( umask 077; printf '%s' "$RELEASE_SIGNING_KEY_B64" | base64 -d > "$SIGNING_KEY" )
+SIGNING_PUB=$(ssh-keygen -y -f "$SIGNING_KEY") \
+  || { echo "ERROR: RELEASE_SIGNING_KEY_B64 is not a passphrase-less SSH private key" >&2; exit 1; }
+printf '%s\n' "$SIGNING_PUB" > "$SIGNING_KEY.pub"
+printf '%s namespaces="git" %s\n' "$RELEASE_BOT_EMAIL" "$SIGNING_PUB" > "$ALLOWED_SIGNERS"
+SIGNING_FINGERPRINT=$(ssh-keygen -lf "$SIGNING_KEY.pub" | awk '{print $2}')
+echo "Signing as $RELEASE_BOT_EMAIL with SSH key $SIGNING_FINGERPRINT"
+git config gpg.format ssh
+git config user.signingkey "$SIGNING_KEY"
+git config gpg.ssh.allowedSignersFile "$ALLOWED_SIGNERS"
 
 # Configure the GitHub remote without embedding the token in the URL (which would
 # appear in process listings and git's own remote-tracking ref storage). The token
@@ -121,17 +147,15 @@ else
 fi
 
 # Build the squash commit out-of-tree against the tagged commit's tree.
-MSG_FILE=$(mktemp)
-trap 'rm -f "$MSG_FILE"' EXIT
 {
   printf 'chore(release): %s\n\n' "$VERSION"
   printf 'GitLab-Source: %s\n' "$CI_COMMIT_SHA"
 } > "$MSG_FILE"
 
 if [ -n "$GH_HEAD" ]; then
-  SQUASH_SHA=$(git commit-tree "$FINAL_TREE" -p "$GH_HEAD" -F "$MSG_FILE")
+  SQUASH_SHA=$(git commit-tree -S "$FINAL_TREE" -p "$GH_HEAD" -F "$MSG_FILE")
 else
-  SQUASH_SHA=$(git commit-tree "$FINAL_TREE" -F "$MSG_FILE")
+  SQUASH_SHA=$(git commit-tree -S "$FINAL_TREE" -F "$MSG_FILE")
 fi
 echo "Squash commit: $SQUASH_SHA"
 
@@ -144,13 +168,21 @@ if [ "$SQUASH_TREE" != "$FINAL_TREE" ]; then
   exit 1
 fi
 
-# Annotated tag (not lightweight) for clean GitHub Releases UX.
+# Signed annotated tag (not lightweight) for clean GitHub Releases UX.
 # -f overwrites the local tag that the runner's checkout brought in for
 # $CI_COMMIT_TAG; we're repointing it from the GitLab commit to the GH
 # squash commit so the subsequent push targets the right object. Safe in
 # CI: the runner is ephemeral and validate-release-tag has already
 # validated the original tag's identity in a prior stage.
-git tag -af "$TAG" "$SQUASH_SHA" -m "$TAG"
+git tag -sf "$TAG" "$SQUASH_SHA" -m "$TAG"
+
+# Nothing unsigned leaves the runner: both objects must verify against the
+# bot's key before the push. A signing step that silently produced no
+# signature (wrong key format, missing ssh-keygen) stops here.
+git verify-commit "$SQUASH_SHA" \
+  || { echo "ERROR: squash commit $SQUASH_SHA carries no valid signature" >&2; exit 1; }
+git verify-tag "$TAG" \
+  || { echo "ERROR: tag $TAG carries no valid signature" >&2; exit 1; }
 
 # Atomic push of branch + tag together. Atomic is the protocol-level guard
 # against a split-state outcome; the ls-remote below is the verification
@@ -182,6 +214,7 @@ cat > provenance.json <<EOF
   "artifact": {
     "squash_sha":  "${SQUASH_SHA}",
     "squash_tree": "${FINAL_TREE}",
+    "signing_key": "${SIGNING_FINGERPRINT}",
     "github_repo": "${EXPECTED_REPO}",
     "github_tag":  "${TAG}"
   },

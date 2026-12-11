@@ -193,7 +193,7 @@ public sealed class OciBlobKeyLockConcurrencyTests : IAsyncLifetime
 
         Assert.False(deleteCompletedEarly,
             "the digest delete must block on the per-key lock the in-flight push holds");
-        Assert.Equal(StatusCodes.Status204NoContent, Assert.IsAssignableFrom<StatusCodeResult>(result).StatusCode);
+        Assert.Equal(StatusCodes.Status204NoContent, Assert.IsType<StatusCodeResult>(result, exactMatch: false).StatusCode);
         await AssertNoDanglingRowAsync(race);
     }
 

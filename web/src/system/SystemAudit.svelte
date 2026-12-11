@@ -359,7 +359,7 @@
     font-size: 13px;
   }
   /* Pretty-printed JSON in Detail; give the column enough room before the cell starts wrapping. */
-  pre { margin: 0; font-size: 12px; white-space: pre-wrap; word-break: break-word; max-width: 720px; }
+  pre { margin: 0; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 720px; }
   code { background: var(--bg); padding: 2px 6px; border-radius: 3px; font-size: 12px; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
   .pager { display: flex; gap: 12px; align-items: center; margin-top: 16px; }

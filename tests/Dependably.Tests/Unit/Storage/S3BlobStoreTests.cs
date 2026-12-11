@@ -252,7 +252,7 @@ public sealed class S3BlobStoreTests
         // SigV4 query signing uses the same credential that reads the object, so a store that
         // can serve a key can always sign one.
         var sut = NewSut();
-        Assert.True(Assert.IsAssignableFrom<IPresignedReadBlobStore>(sut).SupportsPresignedReads);
+        Assert.True(Assert.IsType<IPresignedReadBlobStore>(sut, exactMatch: false).SupportsPresignedReads);
     }
 
     [Fact]

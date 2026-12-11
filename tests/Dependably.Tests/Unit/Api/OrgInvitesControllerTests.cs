@@ -220,7 +220,7 @@ public sealed class OrgInvitesControllerTests
             new CreateInviteRequest("dupe@example.test", "member"),
             CancellationToken.None);
 
-        var conflict = Assert.IsAssignableFrom<ObjectResult>(second);
+        var conflict = Assert.IsType<ObjectResult>(second, exactMatch: false);
         Assert.Equal(409, conflict.StatusCode);
     }
 
@@ -244,7 +244,7 @@ public sealed class OrgInvitesControllerTests
         var result = await b.OrgInvitesController.CreateInvite(
             new CreateInviteRequest("raced@example.test", "member"),
             CancellationToken.None);
-        Assert.Equal(409, Assert.IsAssignableFrom<ObjectResult>(result).StatusCode);
+        Assert.Equal(409, Assert.IsType<ObjectResult>(result, exactMatch: false).StatusCode);
     }
 
     [Fact]
@@ -260,7 +260,7 @@ public sealed class OrgInvitesControllerTests
         {
             var r = await b.OrgInvitesController.CreateInvite(
                 new CreateInviteRequest(email, "member"), CancellationToken.None);
-            statuses.Add(Assert.IsAssignableFrom<ObjectResult>(r).StatusCode ?? 0);
+            statuses.Add(Assert.IsType<ObjectResult>(r, exactMatch: false).StatusCode ?? 0);
         }
 
         // Only the repeat of "a@example.test" fails; the surrounding fresh addresses are
@@ -334,7 +334,7 @@ public sealed class OrgInvitesControllerTests
 
         // 422, matching the emailRequired path — ProblemResults.ValidationErrorAction is the
         // shared validation-failure shape for this surface.
-        Assert.Equal(422, Assert.IsAssignableFrom<ObjectResult>(result).StatusCode);
+        Assert.Equal(422, Assert.IsType<ObjectResult>(result, exactMatch: false).StatusCode);
 
         // The refusal must happen before the INSERT: an unvalidated address is what let the
         // value persist and surface again in the GET listing. Query the real store rather than
@@ -382,6 +382,6 @@ public sealed class OrgInvitesControllerTests
         var duplicate = await b.OrgInvitesController.CreateInvite(
             new CreateInviteRequest("padded@example.test", "member"),
             CancellationToken.None);
-        Assert.Equal(409, Assert.IsAssignableFrom<ObjectResult>(duplicate).StatusCode);
+        Assert.Equal(409, Assert.IsType<ObjectResult>(duplicate, exactMatch: false).StatusCode);
     }
 }

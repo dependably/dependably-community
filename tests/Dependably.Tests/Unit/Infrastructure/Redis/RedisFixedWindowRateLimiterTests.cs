@@ -45,7 +45,7 @@ public sealed class RedisFixedWindowRateLimiterTests
         RedisResult.Create(new[] { RedisResult.Create(count), RedisResult.Create(ttl) });
 
     private static RedisConnectionException Down() =>
-        new(ConnectionFailureType.SocketFailure, "down");
+        new(ConnectionFailureType.SocketFailure, CommandFlags.None, "down", null, CommandStatus.Unknown);
 
     [Fact]
     public async Task UnderLimit_AcquiresLease()

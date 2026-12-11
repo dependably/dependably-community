@@ -39,7 +39,7 @@ public sealed class RedisRateLimitPolicyFailureModeTests
         var db = Substitute.For<IDatabase>();
         db.ScriptEvaluateAsync(Arg.Any<string>(), Arg.Any<RedisKey[]>(), Arg.Any<RedisValue[]>())
             .Returns<Task<RedisResult>>(_ =>
-                throw new RedisConnectionException(ConnectionFailureType.SocketFailure, "down"));
+                throw new RedisConnectionException(ConnectionFailureType.SocketFailure, CommandFlags.None, "down", null, CommandStatus.Unknown));
 
         var redis = Substitute.For<IRedisClient>();
         redis.GetDatabase().Returns(db);

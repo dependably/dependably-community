@@ -438,6 +438,36 @@ not appear until the tagged image has actually run somewhere. Its `when: manual`
 the `rules:` entry, not at job level — a matching rule with no `when:` defaults to `on_success`
 and would override a job-level `when:`.
 
+### Signed mirror commits
+
+`release-to-github` signs the squash commit and the release tag with an SSH key, so both show
+as **Verified** on GitHub. GitHub verifies a signature against the account the key is
+registered to, and only when the committer email is a verified address on that same account.
+The job therefore needs three things to agree:
+
+1. **A GitHub account for the bot** (the one whose token is in `GITHUB_TOKEN`). Add the public
+   key under Settings → SSH and GPG keys as a **Signing key** — an authentication key does
+   not verify commits.
+2. **`RELEASE_BOT_EMAIL`** — a verified email on that account. Its
+   `ID+username@users.noreply.github.com` address works and keeps a real mailbox out of the
+   public history.
+3. **`RELEASE_SIGNING_KEY_B64`** — the private key, base64-encoded onto one line, stored as a
+   **protected + masked** CI/CD variable. A multi-line key cannot be masked; the base64 form
+   can. The key must have no passphrase.
+
+```bash
+ssh-keygen -t ed25519 -N "" -C "dependably-release-bot" -f release-signing
+base64 < release-signing | tr -d '\n'    # value for RELEASE_SIGNING_KEY_B64
+cat release-signing.pub                  # paste into GitHub as a Signing key
+```
+
+Delete the local key files once both are stored. The job fails closed: with either variable
+missing it stops before building the commit, and it verifies both signatures against the key
+before pushing, so an unsigned commit never reaches GitHub. `provenance.json` records the
+key's fingerprint as `artifact.signing_key`. To rotate, add the new signing key on GitHub
+first, then replace the variable; commits signed with the old key stay Verified while that
+key remains on the account.
+
 ### The staging runner
 
 The staging host runs its own GitLab Runner, registered **project-scoped** with:

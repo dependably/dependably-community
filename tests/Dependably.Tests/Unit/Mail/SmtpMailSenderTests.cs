@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using Dependably.Infrastructure.Mail;
 using Dependably.Protocol;
 using Dependably.Security;
@@ -10,9 +13,10 @@ namespace Dependably.Tests.Unit.Mail;
 /// Covers <see cref="SmtpMailSender.ToSecureSocketOptions"/> (the <c>starttls|ssl|none</c> →
 /// MailKit <see cref="SecureSocketOptions"/> mapping), the guard-clause validation on
 /// <see cref="SmtpMailSender.SendAsync"/>, and the connect-time SSRF guard every send now runs
-/// before MailKit ever sees the host. A live SMTP send against a real relay is not exercised
-/// here — MailKit's wire protocol is third-party-tested; this class pins Dependably's own
-/// mapping, input-validation, and SSRF-gating logic.
+/// before MailKit ever sees the host. One test drives a complete send against an in-process
+/// loopback SMTP listener, which pins the call into MailKit's send API: that the message
+/// Dependably builds reaches the relay's DATA stream with its envelope intact. TLS and
+/// authentication against a real relay are not exercised here.
 /// </summary>
 [Trait("Category", "Unit")]
 public sealed class SmtpMailSenderTests
@@ -106,5 +110,72 @@ public sealed class SmtpMailSenderTests
         // Allowed past the guard — whatever failure follows (unreachable/refused, or the
         // 500ms bound firing while still trying) is never the guard's own rejection.
         Assert.IsNotType<SsrfBlockedException>(ex);
+    }
+
+    [Fact]
+    public async Task SendAsync_DeliversEnvelopeAndMessage_ToTheRelay()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var relay = RunSingleSessionRelayAsync(listener, cts.Token);
+
+        var sut = new SmtpMailSender(new SsrfConnectCallback(_ => false));
+        var transport = new SmtpTransportSettings("127.0.0.1", port, "none", null, null, "from@example.com");
+
+        await sut.SendAsync(transport, ["to@example.com"], "Quarterly report", "The body line.", cts.Token);
+
+        var received = await relay;
+        Assert.Contains(received, l => l.StartsWith("MAIL FROM:<from@example.com>", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(received, l => l.StartsWith("RCPT TO:<to@example.com>", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("Subject: Quarterly report", received);
+        Assert.Contains("The body line.", received);
+        Assert.Contains("QUIT", received);
+    }
+
+    // Speaks just enough SMTP for one unauthenticated, unencrypted submission and returns every
+    // line the client sent, DATA payload included.
+    private static async Task<List<string>> RunSingleSessionRelayAsync(TcpListener listener, CancellationToken ct)
+    {
+        var lines = new List<string>();
+        using var client = await listener.AcceptTcpClientAsync(ct);
+        await using var stream = client.GetStream();
+        using var reader = new StreamReader(stream, Encoding.ASCII);
+        await using var writer = new StreamWriter(stream, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
+
+        await writer.WriteLineAsync("220 relay.test ESMTP");
+        bool inData = false;
+        while (await reader.ReadLineAsync(ct) is { } line)
+        {
+            lines.Add(line);
+            if (inData)
+            {
+                if (line == ".")
+                {
+                    inData = false;
+                    await writer.WriteLineAsync("250 queued");
+                }
+
+                continue;
+            }
+
+            string verb = line.Split(' ', ':')[0].ToUpperInvariant();
+            switch (verb)
+            {
+                case "DATA":
+                    inData = true;
+                    await writer.WriteLineAsync("354 go ahead");
+                    break;
+                case "QUIT":
+                    await writer.WriteLineAsync("221 bye");
+                    return lines;
+                default:
+                    await writer.WriteLineAsync("250 ok");
+                    break;
+            }
+        }
+
+        return lines;
     }
 }

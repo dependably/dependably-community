@@ -58,7 +58,7 @@ public sealed class ErlangTermTextTests
         // The files entry is the one term the publisher wraps across four lines, so it is what
         // proves whitespace inside a term is insignificant.
         var files = Assert.IsType<ErlangTuple>(ErlangTermText.Consult(DecimalMetadataConfig)[8]);
-        var entries = Assert.IsAssignableFrom<IReadOnlyList<object?>>(files[1]);
+        var entries = Assert.IsType<IReadOnlyList<object?>>(files[1], exactMatch: false);
 
         Assert.Equal(11, entries.Count);
         Assert.Equal("lib", entries[0]);
@@ -211,11 +211,11 @@ public sealed class ErlangTermTextTests
     [Fact]
     public void ParseTerm_Maps_ReadKeysAndValuesAsTerms()
     {
-        var empty = Assert.IsAssignableFrom<IReadOnlyDictionary<object, object?>>(ErlangTermText.ParseTerm("#{}"));
+        var empty = Assert.IsType<IReadOnlyDictionary<object, object?>>(ErlangTermText.ParseTerm("#{}"), exactMatch: false);
         Assert.Empty(empty);
 
-        var map = Assert.IsAssignableFrom<IReadOnlyDictionary<object, object?>>(
-            ErlangTermText.ParseTerm("""#{<<"a">> => 1, b => [1,2,3], 3 => <<"c">>}"""));
+        var map = Assert.IsType<IReadOnlyDictionary<object, object?>>(
+            ErlangTermText.ParseTerm("""#{<<"a">> => 1, b => [1,2,3], 3 => <<"c">>}"""), exactMatch: false);
 
         Assert.Equal(3, map.Count);
         Assert.Equal(1L, map["a"]);

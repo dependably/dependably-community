@@ -788,7 +788,7 @@ spec-code-alignment:
   # route is apt against deb.debian.org, which no private feed serves, whereas apk
   # goes through .apk-mirror-setup like every other alpine job here. Same digest
   # as the NODE_IMAGE the Dockerfiles build the frontend with.
-  image: ${DEP_IMAGE_REGISTRY}/library/node:26-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797
+  image: ${DEP_IMAGE_REGISTRY}/library/node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
   variables:
     SDD_VERSION: "0.7.0"
     SPEC_REPO: "dependably-community.spec"
@@ -1542,7 +1542,7 @@ edge-closure-guard:
 e2e:
   stage: test
   extends: [.private-registry-setup, .runs-on-ci-not-tag, .release-verified-on-main]
-  image: ${DEP_IMAGE_REGISTRY}/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
+  image: ${DEP_IMAGE_REGISTRY}/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
   needs: [build]
   # Playwright image is amd64-only; on Pi runners it ran under qemu and the slow
   # emulation caused intermittent timing flakes. Pin to native amd64.
@@ -1575,7 +1575,7 @@ e2e:
 e2e-api:
   stage: test
   extends: [.private-registry-setup, .runs-on-ci-not-tag, .release-verified-on-main]
-  image: ${DEP_IMAGE_REGISTRY}/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
+  image: ${DEP_IMAGE_REGISTRY}/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
   needs: [build]
   tags: [amd64]
   script:
@@ -2650,8 +2650,8 @@ release-gate:
 
 # Mirrors a release tag to GitHub: squashes everything since the previous
 # vX.Y.Z tag into one commit on github/main, plus an annotated tag at the
-# same SHA. Tag-triggered + serialized + ff-only + drift-detecting +
-# provenance-emitting. CI owns tag identity (validate-release-tag);
+# same SHA, both SSH-signed. Tag-triggered + serialized + ff-only +
+# drift-detecting + provenance-emitting. CI owns tag identity (validate-release-tag);
 # this job owns publishing only. See build/release-to-github.sh.
 release-to-github:
   stage: mirror
@@ -2684,7 +2684,7 @@ release-to-github:
     GIT_DEPTH: 0
   script:
     - !reference [.apk-mirror-setup, script]
-    - apk add --no-cache bash
+    - apk add --no-cache bash openssh-keygen
     - bash build/release-to-github.sh
   artifacts:
     paths:
@@ -2880,9 +2880,9 @@ publish-image:
     # the Dockerfile defaults, so this multi-arch build pulls its base layers from the
     # pull-through mirror instead of the public registries directly.
     - |
-      NODE_IMAGE="${DEP_IMAGE_REGISTRY}/library/node:26-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797"
-      SDK_IMAGE="${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0-alpine@sha256:230c3fbae0ceedc70bca04eed2bfb5694e8b248cadbb81010f41b7a993601f55"
-      RUNTIME_IMAGE="${DEP_IMAGE_REGISTRY}/dotnet/runtime-deps:10.0-alpine@sha256:1a5dbee0a1d2bb1d038e212e8ccdbc12783b5cfbed866fe75d126ee80178a52a"
+      NODE_IMAGE="${DEP_IMAGE_REGISTRY}/library/node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e"
+      SDK_IMAGE="${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0-alpine@sha256:044eb0d119adb0b9f8a2a9ad039742d61aa70ff17a8e9d67648464250da0193e"
+      RUNTIME_IMAGE="${DEP_IMAGE_REGISTRY}/dotnet/runtime-deps:10.0-alpine@sha256:f6805049ef0969622875474e9f7e6c0e9110c04a03de9d7e76d1fbd907b4324f"
     # Fail fast, with a readable message, if the mirror is missing a linux/arm64 manifest for
     # either multi-arch base image, rather than surfacing as a bare "no match for platform" deep
     # inside the multi-stage buildx log below. NODE_IMAGE is skipped: both Dockerfiles pin it to

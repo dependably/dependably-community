@@ -18,9 +18,9 @@
 # fork build with no mirror access, the GitHub Actions workflow) is unaffected.
 # image-registry-ok: these defaults are the public refs a mirrorless build needs; the GitLab
 # pipeline overrides all three with --build-arg pointing at the mirror.
-ARG NODE_IMAGE=node:26-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797
-ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0-alpine@sha256:230c3fbae0ceedc70bca04eed2bfb5694e8b248cadbb81010f41b7a993601f55
-ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/runtime-deps:10.0-alpine@sha256:1a5dbee0a1d2bb1d038e212e8ccdbc12783b5cfbed866fe75d126ee80178a52a
+ARG NODE_IMAGE=node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0-alpine@sha256:044eb0d119adb0b9f8a2a9ad039742d61aa70ff17a8e9d67648464250da0193e
+ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/runtime-deps:10.0-alpine@sha256:f6805049ef0969622875474e9f7e6c0e9110c04a03de9d7e76d1fbd907b4324f
 
 # Frontend build stage. Pinned to the build platform: the emitted wwwroot assets
 # and SBOM are architecture-independent, so this stage runs node/esbuild natively

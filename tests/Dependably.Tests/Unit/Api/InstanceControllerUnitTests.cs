@@ -33,7 +33,7 @@ public sealed class InstanceControllerUnitTests
         var ok = Assert.IsType<OkObjectResult>(result);
 
         // ListInstanceSettingsAsync returns Dictionary<string, string>.
-        var dict = Assert.IsAssignableFrom<IReadOnlyDictionary<string, string>>(ok.Value);
+        var dict = Assert.IsType<IReadOnlyDictionary<string, string>>(ok.Value, exactMatch: false);
         Assert.False(dict.ContainsKey("jwt_secret"));
         Assert.Equal("1048576", dict["max_upload_bytes"]);
     }

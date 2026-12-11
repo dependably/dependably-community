@@ -78,7 +78,7 @@ public sealed class HexApiControllerTests : IAsyncLifetime
     private static async Task<IReadOnlyDictionary<object, object?>> TermAsync(HttpResponseMessage resp)
     {
         Assert.Equal("application/vnd.hex+erlang", resp.Content.Headers.ContentType?.MediaType);
-        return Assert.IsAssignableFrom<IReadOnlyDictionary<object, object?>>(ErlangTermFormat.Decode(await resp.Content.ReadAsByteArrayAsync()));
+        return Assert.IsType<IReadOnlyDictionary<object, object?>>(ErlangTermFormat.Decode(await resp.Content.ReadAsByteArrayAsync()), exactMatch: false);
     }
 
     private static async Task<HexPackage> ReadIndexAsync(HttpClient client, string name)
@@ -107,8 +107,8 @@ public sealed class HexApiControllerTests : IAsyncLifetime
         Assert.Equal(Convert.ToHexString(SHA256.HashData(tar)).ToLowerInvariant(), body["checksum"]);
         Assert.Contains($"/hex/api/packages/{name}/releases/1.0.0", (string)body["url"]!);
         Assert.NotNull(body["html_url"]);
-        var requirements = Assert.IsAssignableFrom<IReadOnlyDictionary<object, object?>>(body["requirements"]);
-        var jason = Assert.IsAssignableFrom<IReadOnlyDictionary<object, object?>>(requirements["jason"]);
+        var requirements = Assert.IsType<IReadOnlyDictionary<object, object?>>(body["requirements"], exactMatch: false);
+        var jason = Assert.IsType<IReadOnlyDictionary<object, object?>>(requirements["jason"], exactMatch: false);
         Assert.Equal("~> 1.4", jason["requirement"]);
 
         // The signed index now advertises the hosted release with the tarball's own checksums.
@@ -173,7 +173,7 @@ public sealed class HexApiControllerTests : IAsyncLifetime
         var resp = await client.PostAsync($"/hex/api/packages/{NewName()}/releases", Octets("nope"u8.ToArray()));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, resp.StatusCode);
         var body = await TermAsync(resp);
-        var errors = Assert.IsAssignableFrom<IReadOnlyDictionary<object, object?>>(body["errors"]);
+        var errors = Assert.IsType<IReadOnlyDictionary<object, object?>>(body["errors"], exactMatch: false);
         Assert.Contains("tarball", errors.Keys.Cast<string>());
     }
 
@@ -226,7 +226,7 @@ public sealed class HexApiControllerTests : IAsyncLifetime
         var retired = Assert.Single((await ReadIndexAsync(client, name)).Releases);
         Assert.Equal(new HexRetirementStatus(HexRetirementReason.Security, "CVE-2026-1"), retired.Retired);
         var view = await TermAsync(await client.GetAsync($"/hex/api/packages/{name}/releases/1.0.0"));
-        var retirement = Assert.IsAssignableFrom<IReadOnlyDictionary<object, object?>>(view["retirement"]);
+        var retirement = Assert.IsType<IReadOnlyDictionary<object, object?>>(view["retirement"], exactMatch: false);
         Assert.Equal("security", retirement["reason"]);
 
         var unretire = await client.DeleteAsync($"/hex/api/packages/{name}/releases/1.0.0/retire");
@@ -297,7 +297,7 @@ public sealed class HexApiControllerTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         var body = await TermAsync(resp);
         Assert.False(string.IsNullOrEmpty(body["username"] as string));
-        Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<object?>>(body["organizations"]));
+        Assert.Empty(Assert.IsType<IReadOnlyList<object?>>(body["organizations"], exactMatch: false));
         Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().GetAsync("/hex/api/users/me")).StatusCode);
     }
 

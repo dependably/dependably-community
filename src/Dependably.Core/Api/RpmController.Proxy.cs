@@ -998,8 +998,15 @@ public sealed partial class RpmController
             }
         }
 
-        // No pinned anchor: fall back to relaying the upstream key (only when proxying is enabled).
+        // No pinned anchor: fall back to relaying the upstream key, only when the org's proxy
+        // passthrough is effective (on and not air-gapped), the same gate as the package route.
         if (_svc.Proxy is null)
+        {
+            return NotFound();
+        }
+
+        var settings = await _svc.Orgs.GetSettingsAsync(orgId, ct);
+        if (settings is null || !settings.ProxyPassthroughEffective)
         {
             return NotFound();
         }

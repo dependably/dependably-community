@@ -367,5 +367,5 @@
   :global(.badge.vuln-scan) { background: var(--badge-sky-bg); color: var(--badge-sky-text); }
 
   code { background: var(--bg); padding: 2px 6px; border-radius: 3px; font-size: 12px; }
-  .audit-detail-cell { font-family: var(--font-mono, monospace); font-size: 12px; color: var(--text2); white-space: pre-wrap; word-break: break-word; min-width: 200px; }
+  .audit-detail-cell { font-family: var(--font-mono, monospace); font-size: 12px; color: var(--text2); white-space: pre-wrap; overflow-wrap: anywhere; min-width: 200px; }
 </style>

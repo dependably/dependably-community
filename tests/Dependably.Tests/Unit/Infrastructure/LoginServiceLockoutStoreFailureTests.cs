@@ -32,7 +32,7 @@ public sealed class LoginServiceLockoutStoreFailureTests : IClassFixture<InMemor
     public LoginServiceLockoutStoreFailureTests(InMemoryDbFixture fixture) => _fixture = fixture;
 
     private static RedisConnectionException Down() =>
-        new(ConnectionFailureType.SocketFailure, "lockout store unreachable");
+        new(ConnectionFailureType.SocketFailure, StackExchange.Redis.CommandFlags.None, "lockout store unreachable", null, CommandStatus.Unknown);
 
     private LoginService NewSut() =>
         new(new LoginService.Dependencies(

@@ -256,19 +256,19 @@ public sealed class ErlangTermFormatTests
     [Fact]
     public void Decode_MapVectors_ProduceMapsKeyedByTheDecodedKeyTerm()
     {
-        var single = Assert.IsAssignableFrom<IReadOnlyDictionary<object, object?>>(
-            ErlangTermFormat.Decode(Etf(VectorMapSingle)));
+        var single = Assert.IsType<IReadOnlyDictionary<object, object?>>(
+            ErlangTermFormat.Decode(Etf(VectorMapSingle)), exactMatch: false);
         Assert.Equal("deprecated", single["reason"]);
 
-        var multi = Assert.IsAssignableFrom<IReadOnlyDictionary<object, object?>>(
-            ErlangTermFormat.Decode(Etf(VectorMapMulti)));
+        var multi = Assert.IsType<IReadOnlyDictionary<object, object?>>(
+            ErlangTermFormat.Decode(Etf(VectorMapMulti)), exactMatch: false);
         Assert.Equal(3, multi.Count);
         Assert.Equal(1L, multi["a"]);
         AssertTerm(ErlangTermModel.List(1L, 2L), multi["b"]);
         Assert.Equal(2.5d, multi[new ErlangAtom("c")]);
 
-        var empty = Assert.IsAssignableFrom<IReadOnlyDictionary<object, object?>>(
-            ErlangTermFormat.Decode(Etf(VectorMapEmpty)));
+        var empty = Assert.IsType<IReadOnlyDictionary<object, object?>>(
+            ErlangTermFormat.Decode(Etf(VectorMapEmpty)), exactMatch: false);
         Assert.Empty(empty);
     }
 

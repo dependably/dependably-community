@@ -260,7 +260,7 @@
   .alerts-item-title {
     font-size: 12px;
     color: var(--text);
-    word-break: break-word;
+    overflow-wrap: anywhere;
   }
   .alerts-item-meta {
     font-size: 11px;

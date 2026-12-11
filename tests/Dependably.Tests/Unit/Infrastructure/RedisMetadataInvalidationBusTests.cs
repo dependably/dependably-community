@@ -54,7 +54,7 @@ public sealed class RedisMetadataInvalidationBusTests
         var subscriber = Substitute.For<ISubscriber>();
         subscriber
             .PublishAsync(Arg.Any<RedisChannel>(), Arg.Any<RedisValue>(), Arg.Any<CommandFlags>())
-            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "down"));
+            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, CommandFlags.None, "down", null, CommandStatus.Unknown));
         var bus = BuildBus(subscriber, out var logger);
 
         var measurements = new List<(long Value, string Outcome)>();
@@ -85,7 +85,7 @@ public sealed class RedisMetadataInvalidationBusTests
         var subscriber = Substitute.For<ISubscriber>();
         subscriber
             .PublishAsync(Arg.Any<RedisChannel>(), Arg.Any<RedisValue>(), Arg.Any<CommandFlags>())
-            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "down"));
+            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, CommandFlags.None, "down", null, CommandStatus.Unknown));
 
         var bus = BuildBus(subscriber, out _);
 
@@ -101,7 +101,7 @@ public sealed class RedisMetadataInvalidationBusTests
     {
         var redis = Substitute.For<IRedisClient>();
         redis.ApplyPrefix(Arg.Any<string>()).Returns(call => "dependably:" + call.Arg<string>());
-        redis.GetSubscriber().Throws(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "down"));
+        redis.GetSubscriber().Throws(new RedisConnectionException(ConnectionFailureType.UnableToConnect, CommandFlags.None, "down", null, CommandStatus.Unknown));
         var bus = new RedisMetadataInvalidationBus(
             redis,
             () => new MetadataInvalidationReceiver(
@@ -122,7 +122,7 @@ public sealed class RedisMetadataInvalidationBusTests
         var subscriber = Substitute.For<ISubscriber>();
         subscriber
             .SubscribeAsync(Arg.Any<RedisChannel>(), Arg.Any<Action<RedisChannel, RedisValue>>(), Arg.Any<CommandFlags>())
-            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "down"));
+            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, CommandFlags.None, "down", null, CommandStatus.Unknown));
         var bus = BuildBus(subscriber, out _);
 
         Assert.Null(await Record.ExceptionAsync(() => bus.StartAsync(CancellationToken.None)));
@@ -357,7 +357,7 @@ public sealed class RedisMetadataInvalidationBusTests
         var subscriber = Substitute.For<ISubscriber>();
         subscriber
             .PublishAsync(Arg.Any<RedisChannel>(), Arg.Any<RedisValue>(), Arg.Any<CommandFlags>())
-            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "down"));
+            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, CommandFlags.None, "down", null, CommandStatus.Unknown));
         var bus = BuildBus(subscriber, out var logger);
         var properties = new List<IReadOnlyDictionary<string, object?>>();
         logger
@@ -400,7 +400,7 @@ public sealed class RedisMetadataInvalidationBusTests
         var subscriber = Substitute.For<ISubscriber>();
         subscriber
             .PublishAsync(Arg.Any<RedisChannel>(), Arg.Any<RedisValue>(), Arg.Any<CommandFlags>())
-            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "down"));
+            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, CommandFlags.None, "down", null, CommandStatus.Unknown));
         var redis = Substitute.For<IRedisClient>();
         redis.ApplyPrefix(Arg.Any<string>()).Returns(call => "dependably:" + call.Arg<string>());
         redis.GetSubscriber().Returns(subscriber);

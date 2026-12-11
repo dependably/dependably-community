@@ -37,7 +37,7 @@ public sealed class WebhookAndTrustAnchorBoundsTests
     {
         var obj = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status422UnprocessableEntity, obj.StatusCode);
-        return Assert.IsAssignableFrom<ProblemDetails>(obj.Value);
+        return Assert.IsType<ProblemDetails>(obj.Value, exactMatch: false);
     }
 
     private static WebhookRequest Hook(string? description = null) => new()

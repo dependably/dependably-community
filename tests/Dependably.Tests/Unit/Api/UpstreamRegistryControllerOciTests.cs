@@ -173,7 +173,7 @@ public sealed class UpstreamRegistryControllerOciTests
         await b.UpstreamRegistryController.Add(addReq, CancellationToken.None);
 
         var result = Assert.IsType<OkObjectResult>(await b.UpstreamRegistryController.List(CancellationToken.None));
-        var entries = Assert.IsAssignableFrom<IReadOnlyList<UpstreamRegistryEntry>>(result.Value);
+        var entries = Assert.IsType<IReadOnlyList<UpstreamRegistryEntry>>(result.Value, exactMatch: false);
         Assert.Contains(entries, e => e.Ecosystem == "npm");
     }
 
@@ -193,7 +193,7 @@ public sealed class UpstreamRegistryControllerOciTests
         Assert.IsType<NoContentResult>(deleteResult);
 
         var list = Assert.IsType<OkObjectResult>(await b.UpstreamRegistryController.List(CancellationToken.None));
-        var entries = Assert.IsAssignableFrom<IReadOnlyList<UpstreamRegistryEntry>>(list.Value);
+        var entries = Assert.IsType<IReadOnlyList<UpstreamRegistryEntry>>(list.Value, exactMatch: false);
         Assert.DoesNotContain(entries, e => e.Id == entry.Id);
     }
 
@@ -231,7 +231,7 @@ public sealed class UpstreamRegistryControllerOciTests
         Assert.IsType<NoContentResult>(reorderResult);
 
         var list = Assert.IsType<OkObjectResult>(await b.UpstreamRegistryController.List(CancellationToken.None));
-        var ordered = Assert.IsAssignableFrom<IReadOnlyList<UpstreamRegistryEntry>>(list.Value)
+        var ordered = Assert.IsType<IReadOnlyList<UpstreamRegistryEntry>>(list.Value, exactMatch: false)
             .Where(e => e.Ecosystem == "pypi")
             .OrderBy(e => e.Position)
             .ToList();

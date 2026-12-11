@@ -144,7 +144,7 @@ public sealed class NuGetFlatContainerHandlerVersionListFailureTests : IAsyncLif
         var result = await handler.FlatcontainerVersionsAsync(http, _orgId, "fallback-pkg", CancellationToken.None);
 
         var json = Assert.IsType<JsonResult>(result);
-        var versions = Assert.IsAssignableFrom<IEnumerable<string>>(json.Value!.GetType().GetProperty("versions")!.GetValue(json.Value));
+        var versions = Assert.IsType<IEnumerable<string>>(json.Value!.GetType().GetProperty("versions")!.GetValue(json.Value), exactMatch: false);
         Assert.Equal(new[] { "1.0.0", "2.0.0" }, versions);
     }
 
@@ -169,7 +169,7 @@ public sealed class NuGetFlatContainerHandlerVersionListFailureTests : IAsyncLif
         var result = await handler.FlatcontainerVersionsAsync(http, _orgId, id, CancellationToken.None);
 
         var json = Assert.IsType<JsonResult>(result);
-        var versions = Assert.IsAssignableFrom<IEnumerable<string>>(json.Value!.GetType().GetProperty("versions")!.GetValue(json.Value));
+        var versions = Assert.IsType<IEnumerable<string>>(json.Value!.GetType().GetProperty("versions")!.GetValue(json.Value), exactMatch: false);
         Assert.Equal(new[] { "9.9.9" }, versions);
         Assert.Equal("error", http.Response.Headers["X-Upstream-Status"].ToString());
     }
@@ -338,7 +338,7 @@ public sealed class NuGetFlatContainerHandlerVersionListFailureTests : IAsyncLif
         var result = await handler.FlatcontainerVersionsAsync(http, _orgId, id, CancellationToken.None);
 
         var json = Assert.IsType<JsonResult>(result);
-        var versions = Assert.IsAssignableFrom<IEnumerable<string>>(json.Value!.GetType().GetProperty("versions")!.GetValue(json.Value));
+        var versions = Assert.IsType<IEnumerable<string>>(json.Value!.GetType().GetProperty("versions")!.GetValue(json.Value), exactMatch: false);
         Assert.Equal(2, versions.Count());
     }
 
