@@ -170,7 +170,7 @@ service; every other job's filter excludes the category. Use a throwaway Redis: 
 test writes the Data Protection key ring under the unprefixed `DataProtection-Keys` key.
 
 ```bash
-docker run -d --rm --name dependably-redis -p 6390:6379 redis:7-alpine
+docker run -d --rm --name dependably-redis -p 6390:6379 valkey/valkey:8-alpine
 TEST_REDIS_CONNECTION=127.0.0.1:6390 dotnet test --filter "Category=RedisLive"
 ```
 

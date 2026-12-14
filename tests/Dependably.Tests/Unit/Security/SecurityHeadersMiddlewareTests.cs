@@ -39,6 +39,7 @@ public class SecurityHeadersMiddlewareTests
         Assert.Contains("default-src 'none'", csp);
         Assert.Contains("frame-ancestors 'none'", csp);
         Assert.Contains("form-action 'none'", csp);
+        Assert.Contains("base-uri 'none'", csp);
     }
 
     // SPA deep links that merely contain a registry token as a substring (e.g. the
@@ -54,6 +55,7 @@ public class SecurityHeadersMiddlewareTests
         string? csp = ctx.Response.Headers.ContentSecurityPolicy.ToString();
         Assert.Contains("script-src 'self'", csp);
         Assert.DoesNotContain("default-src 'none'", csp);
+        Assert.Contains("base-uri 'self'", csp);
         Assert.True(string.IsNullOrEmpty(ctx.Response.Headers.CacheControl.ToString()),
             "SPA responses must not carry Cache-Control: no-store");
     }

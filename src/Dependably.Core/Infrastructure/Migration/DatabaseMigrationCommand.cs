@@ -236,7 +236,7 @@ public static class DatabaseMigrationCommand
                 sourcePath ?? configuration["DB_PATH"],
                 "No SQLite source. Pass --source <path> or set DB_PATH.");
             string resolvedTarget = Require(
-                target ?? PostgresConnectionString.FromConfiguration(configuration),
+                target is null ? PostgresConnectionString.FromConfiguration(configuration) : PostgresConnectionString.RemoveObsoleteKeywords(target),
                 "No Postgres target. Pass --target <connection-string> or set DB_CONNECTION_STRING.");
 
             return verb == VerifyVerb && (force || skipVerification)

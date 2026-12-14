@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.4] - 2026-12-13
+
+A platform release: .NET 11 and Npgsql 11. No configuration changes are required. If your
+Postgres `DB_CONNECTION_STRING` sets `Multiplexing`, remove it; until you do, it is ignored with a
+startup warning (see below).
+
+### Security
+
+- **Every Content-Security-Policy now states `base-uri`.** The management and frontend policies
+  set `base-uri 'self'` and the registry policy sets `base-uri 'none'`, so injected markup cannot
+  re-point relative URLs through a `<base>` element. `base-uri` does not fall back to
+  `default-src`, so until now it was unrestricted.
+
+- **Dependencies refreshed.** `AWSSDK.S3` took its latest patch, and the web toolchain's
+  dev-only dependencies moved past every open `npm audit` finding. The shipped frontend bundle
+  had none.
+
+### Changed
+
+- **The backend and images now target .NET 11.** The projects build for `net11.0`, the images are
+  built on the .NET 11.0 SDK and `runtime-deps` Alpine bases, and the Microsoft packages, Serilog
+  and `Microsoft.Data.Sqlite` moved to their .NET 11 releases. The application still ships
+  self-contained, so no runtime needs installing on the host. The bundled SQLite engine is now
+  3.53.4, delivered by `Microsoft.Data.Sqlite`, so the separate native-library pin is gone.
+
+- **The Postgres driver moved to Npgsql 11.** Npgsql 11 removed multiplexing, so a
+  `DB_CONNECTION_STRING` (or a `--target` string) that still sets `Multiplexing` or
+  `Write Coalescing Buffer Threshold Bytes` is not rejected: the keyword is dropped before the
+  string reaches Npgsql and a startup warning names it. Remove it from the string. The
+  row-level-security check that refused `Multiplexing=true` is gone with the feature it guarded.
+
 ## [0.14.3] - 2026-12-10
 
 A security and maintenance release. No configuration changes or upgrade steps are needed.

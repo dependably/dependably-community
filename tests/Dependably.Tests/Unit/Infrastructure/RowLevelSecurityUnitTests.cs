@@ -113,22 +113,6 @@ public sealed class RowLevelSecurityUnitTests
     }
 
     [Fact]
-    public void NpgsqlStore_RefusesMultiplexingUnderEnforcement()
-    {
-        var enforce = new RowLevelSecurityOptions(RowLevelSecurityMode.Enforce, "dependably_rls") { Explicit = true };
-
-        Assert.Throws<InvalidOperationException>(
-            () => new NpgsqlMetadataStore("Host=db;Database=d;Multiplexing=true", enforce, null));
-        _ = new NpgsqlMetadataStore("Host=db;Database=d;Multiplexing=true", RowLevelSecurityOptions.Disabled, null);
-
-        // A defaulted enforce never blocks startup: it falls back to owner sessions and says why.
-        var defaulted = new NpgsqlMetadataStore(
-            "Host=db;Database=d;Multiplexing=true", enforce with { Explicit = false }, null);
-        Assert.False(defaulted.RowLevelSecurity.Enforced);
-        Assert.Contains("Multiplexing", defaulted.RowLevelSecurityFallbackReason, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void Startup_EnforceWithSqlite_FailsBoot()
     {
         var builder = WebApplication.CreateBuilder();

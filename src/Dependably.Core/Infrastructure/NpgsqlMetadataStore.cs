@@ -39,20 +39,6 @@ public sealed class NpgsqlMetadataStore : IMetadataStore
         _connectionString = connectionString;
         _rowLevelSecurity = rowLevelSecurity;
         _ambient = ambient;
-
-        if (rowLevelSecurity.Enforced && new NpgsqlConnectionStringBuilder(connectionString).Multiplexing)
-        {
-            // Multiplexing interleaves commands from many callers on shared physical connections,
-            // so a session-level role and tenant cannot belong to any one caller.
-            const string reason = "DB_CONNECTION_STRING sets Multiplexing=true";
-            if (rowLevelSecurity.Explicit)
-            {
-                throw new InvalidOperationException(
-                    $"{RowLevelSecurityOptions.ModeKey}=enforce cannot be combined with Multiplexing=true in DB_CONNECTION_STRING.");
-            }
-
-            FallBackToOwnerSessions(reason);
-        }
     }
 
     public DbProvider Provider => DbProvider.Postgres;

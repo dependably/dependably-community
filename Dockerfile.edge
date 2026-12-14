@@ -29,8 +29,8 @@
 # image-registry-ok: these defaults are the public refs a mirrorless build needs; the GitLab
 # pipeline overrides all three with --build-arg pointing at the mirror.
 ARG NODE_IMAGE=node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
-ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0-alpine@sha256:044eb0d119adb0b9f8a2a9ad039742d61aa70ff17a8e9d67648464250da0193e
-ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/runtime-deps:10.0-alpine@sha256:f6805049ef0969622875474e9f7e6c0e9110c04a03de9d7e76d1fbd907b4324f
+ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:11.0-alpine@sha256:92a0af16d2c12d44bcbac29e985153764654e7242a42f3627cb5e03aa0a71a73
+ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/runtime-deps:11.0-alpine@sha256:2e83f615eba9c3f3cdb95d0ea6599ac427589c9cdb1eeb79132954b2dca9a18f
 
 # Backend build stage — restore, generate the edge SBOM, publish.
 # Pinned to the build platform: every step here is a cross-compile driven by the
@@ -190,6 +190,9 @@ RUN --mount=type=secret,id=registry_key \
     mkdir -p /data && chown dependably:dependably /data
 
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
+# Named user: existing /data volumes are owned by its system-assigned uid, so a numeric
+# USER would not be safe to introduce without a migration.
+# hadolint ignore=DL3066
 USER dependably
 
 ARG VERSION=0.1.0
@@ -210,7 +213,7 @@ EXPOSE 8080
 # container on a failed liveness probe mid-apply loses the whole pass and repeats it on the next
 # start, indefinitely. The grace is sized for the apply; steady-state boot answers in seconds.
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15m --retries=3 \
-    CMD wget -qO- http://localhost:8080/ready || exit 1
+    CMD ["/bin/sh", "-c", "wget -qO- http://localhost:8080/ready || exit 1"]
 
 VOLUME ["/data"]
 

@@ -8,7 +8,7 @@
 # plus a Node runtime for the JS analysis sensors). Baking these in removes the
 # per-run `apt-get install` from both job scripts.
 ARG DEP_IMAGE_REGISTRY=dependably.northwardlabs.ca
-FROM ${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3
+FROM ${DEP_IMAGE_REGISTRY}/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d
 
 # hadolint ignore=DL3008
 RUN apt-get update -qq \

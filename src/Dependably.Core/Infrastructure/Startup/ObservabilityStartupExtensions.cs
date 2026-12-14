@@ -99,7 +99,7 @@ internal static class ObservabilityStartupExtensions
                 mb.AddAspNetCoreInstrumentation()
                   .AddHttpClientInstrumentation()
                   .AddMeter(DependablyMeter.MeterName)
-                  // Built-in .NET runtime meter (net10): GC heap/collections/pause,
+                  // Built-in .NET runtime meter (net11): GC heap/collections/pause,
                   // thread-pool size+queue, process CPU+working-set, exceptions, lock
                   // contention. Emits the stable `dotnet.*` instruments directly, so no
                   // extra instrumentation package is needed — these are the resource-

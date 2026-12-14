@@ -77,7 +77,7 @@ export default defineConfig({
     ] : []),
   ],
   webServer: CI ? {
-    command: `mkdir -p ${tmpDir}/blobs && ${repoRoot}/src/Dependably/bin/Release/net10.0/linux-x64/publish/Dependably`,
+    command: `mkdir -p ${tmpDir}/blobs && ${repoRoot}/src/Dependably/bin/Release/net11.0/linux-x64/publish/Dependably`,
     url: `${serverUrl}/health`,
     reuseExistingServer: false,
     timeout: 60_000,

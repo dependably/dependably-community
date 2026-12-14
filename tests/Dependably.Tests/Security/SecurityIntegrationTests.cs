@@ -64,6 +64,7 @@ public sealed class SecurityIntegrationTests : IClassFixture<DependablyFactory>,
         string? csp = resp.Headers.GetValues("Content-Security-Policy").FirstOrDefault();
         Assert.Contains("frame-ancestors 'none'", csp);
         Assert.Contains("form-action 'self'", csp);
+        Assert.Contains("base-uri 'self'", csp);
     }
 
     [Fact]
@@ -91,10 +92,11 @@ public sealed class SecurityIntegrationTests : IClassFixture<DependablyFactory>,
             "Registry HTML (PEP 503 simple index) must include Content-Security-Policy");
         string? csp = resp.Headers.GetValues("Content-Security-Policy").FirstOrDefault();
         Assert.Contains("default-src 'none'", csp);
-        // frame-ancestors / form-action don't fall back to default-src, so they
+        // frame-ancestors / form-action / base-uri don't fall back to default-src, so they
         // must be stated explicitly (ZAP rule 10055).
         Assert.Contains("frame-ancestors 'none'", csp);
         Assert.Contains("form-action 'none'", csp);
+        Assert.Contains("base-uri 'none'", csp);
     }
 
     [Theory]

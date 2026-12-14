@@ -1,4 +1,6 @@
+using System.Text;
 using Npgsql;
+using Serilog;
 
 namespace Dependably.Infrastructure;
 
@@ -35,7 +37,120 @@ public static class PostgresConnectionString
         string? baseConnectionString = configuration[ConnectionStringKey];
         return string.IsNullOrWhiteSpace(baseConnectionString)
             ? null
-            : ApplyCredentialOverrides(baseConnectionString, configuration);
+            : ApplyCredentialOverrides(RemoveObsoleteKeywords(baseConnectionString), configuration);
+    }
+
+    /// <summary>
+    /// Drops the <c>Multiplexing</c> and <c>Write Coalescing Buffer Threshold Bytes</c> keywords,
+    /// which Npgsql 11 removed and now rejects, so a connection string written for an older driver
+    /// still boots. Matching is case-insensitive and ignores spaces and underscores in the key.
+    /// The string is split on <c>;</c> outside quoted values and every other segment is kept
+    /// byte for byte; it is never parsed through <see cref="NpgsqlConnectionStringBuilder"/>,
+    /// which throws on the removed keywords. A string without them is returned as-is and logs
+    /// nothing. Only the keyword names are logged, never the string, which holds the password.
+    /// </summary>
+    public static string RemoveObsoleteKeywords(string connectionString, Serilog.ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(connectionString);
+
+        var kept = new List<string>();
+        var removed = new List<string>();
+        var segment = new StringBuilder();
+        char quote = '\0';
+        bool inValue = false;
+
+        void Flush()
+        {
+            string text = segment.ToString();
+            segment.Clear();
+            string key = text.Contains('=', StringComparison.Ordinal) ? text[..text.IndexOf('=', StringComparison.Ordinal)] : text;
+            string canonical = key.Replace(" ", string.Empty, StringComparison.Ordinal)
+                .Replace("_", string.Empty, StringComparison.Ordinal).Trim();
+            if (ObsoleteKeywords.Contains(canonical))
+            {
+                removed.Add(key.Trim());
+            }
+            else
+            {
+                kept.Add(text);
+            }
+        }
+
+        for (int i = 0; i < connectionString.Length; i++)
+        {
+            char c = connectionString[i];
+            if (quote != '\0')
+            {
+                if (c == quote && i + 1 < connectionString.Length && connectionString[i + 1] == quote)
+                {
+                    segment.Append(c).Append(c);
+                    i++;
+                    continue;
+                }
+
+                if (c == quote)
+                {
+                    quote = '\0';
+                }
+
+                segment.Append(c);
+                continue;
+            }
+
+            if (c == ';')
+            {
+                Flush();
+                inValue = false;
+                continue;
+            }
+
+            if (c == '=' && !inValue)
+            {
+                inValue = true;
+            }
+            else if ((c == '"' || c == '\'') && inValue && IsValueStart(segment))
+            {
+                quote = c;
+            }
+
+            segment.Append(c);
+        }
+
+        Flush();
+
+        if (removed.Count == 0)
+        {
+            return connectionString;
+        }
+
+        (logger ?? Log.Logger).Warning(
+            "DB_CONNECTION_STRING sets {Keywords}, which Npgsql 11 removed; the keyword is ignored. Remove it from the connection string",
+            string.Join(", ", removed));
+        return string.Join(';', kept);
+    }
+
+    private static readonly HashSet<string> ObsoleteKeywords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Multiplexing",
+        "WriteCoalescingBufferThresholdBytes",
+    };
+
+    private static bool IsValueStart(StringBuilder segment)
+    {
+        for (int i = segment.Length - 1; i >= 0; i--)
+        {
+            if (segment[i] == '=')
+            {
+                return true;
+            }
+
+            if (!char.IsWhiteSpace(segment[i]))
+            {
+                return false;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

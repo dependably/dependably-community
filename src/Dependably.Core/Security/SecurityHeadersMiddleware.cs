@@ -9,7 +9,8 @@ public sealed class SecurityHeadersMiddleware
 {
     private const string Csp =
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-        "img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'";
+        "img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; " +
+        "base-uri 'self'";
 
     // sha256 pins the inline theme-bootstrap in wwwroot/index.html. Must be regenerated
     // (browser dev tools report the required hash on CSP violation) if that script body changes.
@@ -21,15 +22,16 @@ public sealed class SecurityHeadersMiddleware
         "img-src 'self' data:; " +
         "connect-src 'self'; " +
         "form-action 'self'; " +
-        "frame-ancestors 'none'";
+        "frame-ancestors 'none'; " +
+        "base-uri 'self'";
 
     // Registry responses are consumed by package managers, but the PEP 503 simple
     // index is HTML a browser will render. A locked-down policy is correct for the
     // whole surface: binary artifacts ignore it, and the index pages carry only
     // anchor links, so 'none' costs nothing and closes the XSS vector.
-    // frame-ancestors and form-action are stated explicitly because they do not
+    // frame-ancestors, form-action and base-uri are stated explicitly because they do not
     // fall back to default-src.
-    private const string RegistryCsp = "default-src 'none'; frame-ancestors 'none'; form-action 'none'";
+    private const string RegistryCsp = "default-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'";
 
     private readonly RequestDelegate _next;
 

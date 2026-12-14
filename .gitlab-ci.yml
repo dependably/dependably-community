@@ -360,7 +360,7 @@ validate-release-tag:
   # alpine/git's entrypoint is `git`; override so the runner's shell wrapper
   # can execute the step script (otherwise it runs as `git sh ...`).
   image:
-    name: ${DEP_IMAGE_REGISTRY}/alpine/git@sha256:d453f54c83320412aa89c391b076930bd8569bc1012285e8c68ce2d4435826a3
+    name: ${DEP_IMAGE_REGISTRY}/alpine/git@sha256:e4b3f90659bd0bb4f68a3ebbefe976ec5d7b65e9299ec7f11448ecb876b719ec
     entrypoint: [""]
   variables:
     GIT_DEPTH: 0
@@ -402,7 +402,7 @@ validate-release-tag:
 main-pipeline-verified:
   stage: validate
   extends: [.runs-on-release-tag, .release-required]
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   needs: []
   # A main pipeline on loaded runners takes up to ~50 minutes; the script's own
   # deadline (80 minutes) fires first so the failure explains itself.
@@ -529,7 +529,7 @@ release-contract-lint:
   # alpine:3 (not python:3-alpine) so apk's py3-yaml lands in the same
   # python path that `python3` resolves to. The official python image keeps
   # its interpreter under /usr/local and ignores Alpine's site-packages.
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   script:
     - !reference [.apk-mirror-setup, script]
     - apk add --no-cache python3 py3-yaml
@@ -649,7 +649,7 @@ ci-config-lint:
   # amd64-pinned: the job downloads the linux_amd64 glsec binary, which would
   # fail with an exec-format error on an arm64 runner.
   tags: [amd64]
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   script:
     - !reference [.apk-mirror-setup, script]
     - apk add --no-cache curl tar
@@ -705,7 +705,7 @@ ci-config-lint:
 mirror-glsec:
   stage: validate
   extends: .runs-on-ci-main
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   tags: [amd64]
   # Publishes a package version; cancellation must not race a partial upload.
   interruptible: false
@@ -842,7 +842,7 @@ spec-code-alignment:
 lockfile-registry-guard:
   stage: validate
   extends: [.runs-on-ci, .release-required]
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   script:
     - !reference [.apk-mirror-setup, script]
     - apk add --no-cache grep
@@ -890,7 +890,7 @@ lockfile-registry-guard:
 image-registry-guard:
   stage: validate
   extends: [.runs-on-ci, .release-required]
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   script:
     - !reference [.apk-mirror-setup, script]
     - apk add --no-cache grep
@@ -905,7 +905,7 @@ image-registry-guard:
 # legitimately lack the unprotected project vars (so they aren't failed for it).
 private-registry-guard:
   stage: validate
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_PROJECT_ID'
       when: never
@@ -956,7 +956,7 @@ build-web:
 build:
   stage: build
   extends: [.private-registry-setup, .runs-on-ci, .release-required]
-  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3
+  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d
   needs: [build-web]
   # Heavy job + produces the linux-x64 artifact consumed by e2e/zap. Pin to amd64
   # runners so the publish happens natively (faster, and avoids qemu surprises).
@@ -972,13 +972,13 @@ build:
     # global packages folder. Explicit -p:RestoreLockedMode rather than relying on the
     # CI-conditioned default in Directory.Build.props, so the gate is visible here.
     - dotnet restore src/Dependably -p:RestoreLockedMode=true
-    # PublishSingleFile=true (set in csproj) requires a RID and emits to bin/Release/net10.0/<rid>/publish/.
+    # PublishSingleFile=true (set in csproj) requires a RID and emits to bin/Release/net11.0/<rid>/publish/.
     # Pin linux-x64 so the artifact path and the e2e job's invocation are deterministic. Self-contained
     # is required because csproj enables EnableCompressionInSingleFile, which the SDK rejects otherwise.
     - dotnet publish src/Dependably -c Release -r linux-x64 --self-contained true
   artifacts:
     paths:
-      - src/Dependably/bin/Release/net10.0/linux-x64/publish/
+      - src/Dependably/bin/Release/net11.0/linux-x64/publish/
     expire_in: 1 hour
 
 # Builds the prebaked ci-tools image under ci/docker/ — jq + a JRE
@@ -1013,9 +1013,9 @@ build-ci-tools:
   # Pushes the shared ci/ci-tools:latest tag on main; cancellation must not race
   # a partial push.
   interruptible: false
-  image: ${DEP_IMAGE_REGISTRY}/library/docker:27-cli@sha256:851f91d241214e7c6db86513b270d58776379aacc5eb9c4a87e5b47115e3065c
+  image: ${DEP_IMAGE_REGISTRY}/library/docker:29-cli@sha256:7033d6e9290fd5ef08d3844decb87257ec87670a62865d5be57f8fa10bbb3a08
   services:
-    - name: ${DEP_IMAGE_REGISTRY}/library/docker:27-dind@sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce   # glsec:ignore GL054 -- buildx needs BuildKit; privileged/BuildKit runner is the documented, chosen prerequisite
+    - name: ${DEP_IMAGE_REGISTRY}/library/docker:29-dind@sha256:4dda1d83098d4c558ba4699e172b396c85b8c1f93e2f7bd8ad58ab266d902b34   # glsec:ignore GL054 -- buildx needs BuildKit; privileged/BuildKit runner is the documented, chosen prerequisite
       alias: docker
   tags: [amd64]
   rules:
@@ -1062,6 +1062,10 @@ build-ci-tools:
         echo "Ref '${CI_COMMIT_REF_NAME:-unknown}' is not main: ci-tools image build validated, shared tag NOT overwritten."
       else
         : "${REGISTRY_PUBLISH_KEY:?must be set as a Protected + Masked CI/CD variable (CONTRIBUTING > Registry credentials in CI)}"
+        # Docker CLI 28.3+ reads DOCKER_AUTH_CONFIG ahead of ~/.docker/config.json, so
+        # left set it overrides this login and the push goes out on the read-only
+        # mirror credential. The runner has already pulled the job images with it.
+        unset DOCKER_AUTH_CONFIG
         echo "$REGISTRY_PUBLISH_KEY" | docker login "$DEP_IMAGE_REGISTRY" -u api --password-stdin
         docker push "$DEP_IMAGE_REGISTRY/ci/ci-tools:latest"
       fi
@@ -1109,7 +1113,7 @@ dotnet-format:
   # deliberate: a doomed pipeline now burns test-stage runner time before a cheap guard
   # fails it.
   needs: []
-  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3
+  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d
   tags: [amd64]
   script:
     - dotnet format whitespace --verify-no-changes
@@ -1120,7 +1124,7 @@ csp-inline-style-guard:
   extends: [.runs-on-ci, .release-required]
   # Reads only the source tree; takes no prior-stage artifact.
   dependencies: []
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   script:
     - !reference [.apk-mirror-setup, script]
     - apk add --no-cache grep
@@ -1140,7 +1144,7 @@ sql-interp-guard:
   extends: [.runs-on-ci, .release-required]
   # Reads only the source tree; takes no prior-stage artifact.
   dependencies: []
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   script:
     - !reference [.apk-mirror-setup, script]
     - apk add --no-cache grep
@@ -1159,7 +1163,7 @@ ai-review-script-test:
   extends: [.runs-on-ci, .release-required]
   # Reads only the source tree; takes no prior-stage artifact.
   dependencies: []
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   script:
     - !reference [.apk-mirror-setup, script]
     - apk add --no-cache bash grep
@@ -1189,7 +1193,7 @@ secret-scan:
   # Reads only the source tree; takes no prior-stage artifact.
   dependencies: []
   image:
-    name: ${DEP_IMAGE_REGISTRY}/trufflesecurity/trufflehog:3.95.3@sha256:9cc33bb080cac0efbbf228a17667172875b529eeeab01efcc4697adfb55f568a
+    name: ${DEP_IMAGE_REGISTRY}/trufflesecurity/trufflehog:3.100.1@sha256:9c7a8325d43a4af2960d3f21d61a08981d8a1bf0542e007efa2e47097e386452
     entrypoint: [""]
   variables:
     GIT_DEPTH: 0
@@ -1202,7 +1206,7 @@ unit-tests:
   extends: [.private-registry-setup, .runs-on-ci-not-tag, .release-verified-on-main]
   # Compiles from source and reads no build-stage artifact — released from stage ordering.
   needs: []
-  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3
+  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d
   tags: [amd64]
   resource_group: heavy-unit-tests
   script:
@@ -1273,7 +1277,7 @@ api-contract:
   extends: [.private-registry-setup, .runs-on-ci-not-tag, .release-verified-on-main]
   # Compiles from source and reads no build-stage artifact — released from stage ordering.
   needs: []
-  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3
+  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d
   tags: [amd64]
   script:
     - dotnet test --filter "Category=ApiContract" --logger "junit;LogFilePath=$CI_PROJECT_DIR/test-results/contract.xml"
@@ -1288,7 +1292,7 @@ integration-tests:
   extends: [.private-registry-setup, .runs-on-ci-not-tag, .release-verified-on-main]
   # Compiles from source and reads no build-stage artifact — released from stage ordering.
   needs: []
-  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3
+  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d
   tags: [amd64]
   resource_group: heavy-integration-tests
   script:
@@ -1316,11 +1320,11 @@ integration-tests-postgres-rls:
   extends: [.private-registry-setup, .runs-on-ci-not-tag, .release-verified-on-main]
   # Compiles from source and reads no build-stage artifact — released from stage ordering.
   needs: []
-  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3
+  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d
   tags: [amd64]
   resource_group: heavy-integration-tests-postgres-rls
   services:
-    - name: ${DEP_IMAGE_REGISTRY}/library/postgres:18-alpine@sha256:1b1689b20d16a014a3d195653381cf2caa75a41a92d93b255a9d6ea29fd353aa
+    - name: ${DEP_IMAGE_REGISTRY}/library/postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
       alias: postgres
   variables:
     POSTGRES_DB: dependably_test
@@ -1361,11 +1365,11 @@ schema-integrity:
   extends: [.private-registry-setup, .runs-on-ci-not-tag, .release-verified-on-main]
   # Compiles from source and reads no build-stage artifact — released from stage ordering.
   needs: []
-  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3
+  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d
   tags: [amd64]
   resource_group: heavy-schema-integrity
   services:
-    - name: ${DEP_IMAGE_REGISTRY}/library/postgres:18-alpine@sha256:1b1689b20d16a014a3d195653381cf2caa75a41a92d93b255a9d6ea29fd353aa
+    - name: ${DEP_IMAGE_REGISTRY}/library/postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
       alias: postgres
   variables:
     POSTGRES_DB: dependably_test
@@ -1402,11 +1406,11 @@ redis-smoke:
   extends: [.private-registry-setup, .runs-on-ci-not-tag, .release-verified-on-main]
   # Compiles from source and reads no build-stage artifact — released from stage ordering.
   needs: []
-  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3
+  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d
   tags: [amd64]
   resource_group: heavy-redis-smoke
   services:
-    - name: ${DEP_IMAGE_REGISTRY}/library/redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
+    - name: ${DEP_IMAGE_REGISTRY}/valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
       alias: redis
   variables:
     TEST_REDIS_CONNECTION: "redis:6379"
@@ -1502,7 +1506,7 @@ docker-lint:
   # Reads only the source tree; takes no prior-stage artifact.
   dependencies: []
   image:
-    name: ${DEP_IMAGE_REGISTRY}/hadolint/hadolint:latest-alpine@sha256:7aba693c1442eb31c0b015c129697cb3b6cb7da589d85c7562f9deb435a6657c
+    name: ${DEP_IMAGE_REGISTRY}/hadolint/hadolint:latest-alpine@sha256:852e4609764fec1b365d00938c39b88e985ed0cee41232a0a7650806f785965c
     entrypoint: [""]
   script:
     - hadolint Dockerfile
@@ -1522,7 +1526,7 @@ edge-closure-guard:
   extends: [.private-registry-setup, .runs-on-ci]
   # Reads only the source tree; takes no prior-stage artifact.
   dependencies: []
-  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3
+  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d
   script:
     - dotnet tool restore
     # CycloneDX's own internal restore carries a fixed 5-minute cap and
@@ -1727,7 +1731,7 @@ integration-external:
     - *release-tag-rule
   # Same digest as every other dotnet job, pulled through the private mirror
   # rather than mcr.microsoft.com directly so CI image traffic stays off public registries.
-  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3
+  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d
   needs: [build]
   tags: [amd64]
   allow_failure: true
@@ -1752,7 +1756,7 @@ integration-external:
     # vuln-scan is disabled), so no OSV_LOCAL_PATH is required; AIR_GAPPED/OSV_MODE=local would
     # crash the boot.
     - export DISABLE_BACKGROUND_JOBS=vuln-scan,vuln-rescan,deprecation-refresh,threat-feed,license-backfill
-    - cp -r src/Dependably/bin/Release/net10.0/linux-x64/publish /tmp/ext-int/app
+    - cp -r src/Dependably/bin/Release/net11.0/linux-x64/publish /tmp/ext-int/app
     - chmod +x /tmp/ext-int/app/Dependably
     - /tmp/ext-int/app/Dependably > /tmp/ext-int/app.log 2>&1 &
     - APP_PID=$!
@@ -1811,7 +1815,7 @@ sbom-backend:
   extends: [.private-registry-setup, .runs-on-ci, .release-required]
   # Reads only the source tree; takes no prior-stage artifact.
   dependencies: []
-  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0@sha256:548d93f8a18a1acbe6cc127bc4f47281430d34a9e35c18afa80a8d6741c2adc3
+  image: ${DEP_IMAGE_REGISTRY}/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d
   script:
     - dotnet tool restore
     # CycloneDX's own internal restore carries a fixed 5-minute cap and
@@ -1910,7 +1914,7 @@ sbom-publish:
   # Uploads SBOMs to external inventories; cancellation must not race a partial
   # publish of the parent/child project set.
   interruptible: false
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   needs:
     - job: sbom-backend
       artifacts: true
@@ -2059,7 +2063,7 @@ sbom-publish:
 # local model isn't hit by three concurrent 30B requests.
 .ai-review:
   stage: ai-review
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   # MR-only: the diff and the MR to comment on only exist on a merge_request
   # pipeline. Inline rules are safe here because these jobs do NOT extend
   # .release-required, so release-contract-lint's "no inline rules" guard
@@ -2285,7 +2289,7 @@ ai-review-architecture:
   # surface, and the complete Information-level log is unaffected on any non-DAST run. This
   # tunes CI log verbosity only — it does not change what the scanner exercises or asserts.
   export Serilog__MinimumLevel__Default=Warning
-  cp -r src/Dependably/bin/Release/net10.0/linux-x64/publish /tmp/dast/app
+  cp -r src/Dependably/bin/Release/net11.0/linux-x64/publish /tmp/dast/app
   chmod +x /tmp/dast/app/Dependably
   /tmp/dast/app/Dependably > app.log 2>&1 &
   APP_PID=$!
@@ -2326,7 +2330,7 @@ zap-baseline:
   stage: dast
   extends: [.runs-on-ci-not-tag, .release-verified-on-main]
   image:
-    name: ${DEP_IMAGE_REGISTRY}/zaproxy/zap-stable:2.17.0@sha256:2ec1d5d5b44d55cfd02ba9b89cd26852f06d92b7fc0ce9f064b9463babc73074
+    name: ${DEP_IMAGE_REGISTRY}/zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
     entrypoint: [""]
   needs: [build]
   # ZAP image is multi-arch; on a Pi runner Docker pulls the native arm64 variant
@@ -2359,7 +2363,7 @@ zap-full:
   stage: dast
   extends: [.runs-on-main-not-tag, .release-verified-on-main]
   image:
-    name: ${DEP_IMAGE_REGISTRY}/zaproxy/zap-stable:2.17.0@sha256:2ec1d5d5b44d55cfd02ba9b89cd26852f06d92b7fc0ce9f064b9463babc73074
+    name: ${DEP_IMAGE_REGISTRY}/zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
     entrypoint: [""]
   needs: [build]
   # ZAP image is multi-arch; on a Pi runner Docker pulls the native arm64 variant
@@ -2542,7 +2546,7 @@ zap-api-management:
   stage: dast
   extends: [.runs-on-main-not-tag, .release-verified-on-main]
   image:
-    name: ${DEP_IMAGE_REGISTRY}/zaproxy/zap-stable:2.17.0@sha256:2ec1d5d5b44d55cfd02ba9b89cd26852f06d92b7fc0ce9f064b9463babc73074
+    name: ${DEP_IMAGE_REGISTRY}/zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
     entrypoint: [""]
   needs: [build]
   tags: [amd64]
@@ -2598,7 +2602,7 @@ zap-api-protocol:
   stage: dast
   extends: [.runs-on-main-not-tag, .release-verified-on-main]
   image:
-    name: ${DEP_IMAGE_REGISTRY}/zaproxy/zap-stable:2.17.0@sha256:2ec1d5d5b44d55cfd02ba9b89cd26852f06d92b7fc0ce9f064b9463babc73074
+    name: ${DEP_IMAGE_REGISTRY}/zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
     entrypoint: [""]
   needs: [build]
   tags: [amd64]
@@ -2641,7 +2645,7 @@ zap-api-protocol:
 release-gate:
   stage: dast
   extends: .runs-on-release-tag
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   needs: *release-required-jobs
   script:
     - echo "release contract satisfied for $CI_COMMIT_TAG"
@@ -2671,7 +2675,7 @@ release-to-github:
   needs: [release-gate, deploy-staging]
   # See validate-release-tag for why the alpine/git entrypoint is overridden.
   image:
-    name: ${DEP_IMAGE_REGISTRY}/alpine/git@sha256:d453f54c83320412aa89c391b076930bd8569bc1012285e8c68ce2d4435826a3
+    name: ${DEP_IMAGE_REGISTRY}/alpine/git@sha256:e4b3f90659bd0bb4f68a3ebbefe976ec5d7b65e9299ec7f11448ecb876b719ec
     entrypoint: [""]
   tags: [amd64]
   resource_group: github-release
@@ -2739,12 +2743,12 @@ release-to-github:
 publish-image:
   stage: release
   extends: .runs-on-ci-main
-  image: ${DEP_IMAGE_REGISTRY}/library/docker:27-cli@sha256:851f91d241214e7c6db86513b270d58776379aacc5eb9c4a87e5b47115e3065c
+  image: ${DEP_IMAGE_REGISTRY}/library/docker:29-cli@sha256:7033d6e9290fd5ef08d3844decb87257ec87670a62865d5be57f8fa10bbb3a08
   parallel:
     matrix:
       - IMAGE_FLAVOR: [community, edge]
   services:
-    - name: ${DEP_IMAGE_REGISTRY}/library/docker:27-dind@sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce   # glsec:ignore GL054 -- buildx needs BuildKit (Dockerfiles use RUN --mount=type=secret); privileged/BuildKit runner is the documented, chosen prerequisite
+    - name: ${DEP_IMAGE_REGISTRY}/library/docker:29-dind@sha256:4dda1d83098d4c558ba4699e172b396c85b8c1f93e2f7bd8ad58ab266d902b34   # glsec:ignore GL054 -- buildx needs BuildKit (Dockerfiles use RUN --mount=type=secret); privileged/BuildKit runner is the documented, chosen prerequisite
       alias: docker
   tags: [amd64]   # must be a privileged / BuildKit-capable runner
   # serialize publishes so concurrent main pipelines can't race the registry (GL019);
@@ -2763,13 +2767,13 @@ publish-image:
     # BuildKit image for the docker-container driver, mirrored and digest-pinned like
     # every other image this pipeline pulls. The digest is the buildx-stable-1 OCI
     # index; the tag is kept alongside it because buildx logs the reference verbatim.
-    BUILDKIT_IMAGE: ${DEP_IMAGE_REGISTRY}/moby/buildkit:buildx-stable-1@sha256:2f5adac4ecd194d9f8c10b7b5d7bceb5186853db1b26e5abd3a657af0b7e26ec
+    BUILDKIT_IMAGE: ${DEP_IMAGE_REGISTRY}/moby/buildkit:buildx-stable-1@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
     # Dockerfile frontend for the `# syntax=docker/dockerfile:1` directive both
     # Dockerfiles carry. BuildKit resolves that reference from docker.io, so it is
     # the last Hub dependency in the build; BUILDKIT_SYNTAX overrides it here rather
     # than in the Dockerfiles, which must keep resolving normally for local and
     # GitHub builds that have no mirror.
-    BUILDKIT_SYNTAX_IMAGE: ${DEP_IMAGE_REGISTRY}/docker/dockerfile:1@sha256:87999aa3d42bdc6bea60565083ee17e86d1f3339802f543c0d03998580f9cb89
+    BUILDKIT_SYNTAX_IMAGE: ${DEP_IMAGE_REGISTRY}/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
   # Registry auth here is split by *purpose*, not by capability. REGISTRY_PUBLISH_KEY
   # (protected + masked) authenticates the docker client, and REGISTRY_URL /
   # REGISTRY_KEY (unprotected, read-only) is passed into the build as a BuildKit
@@ -2801,6 +2805,11 @@ publish-image:
       # to carry on to the push; as a standalone `:` command it exits the job shell.
       # (Verified under BusyBox ash, this image's shell, plus dash and bash.)
       : "${REGISTRY_PUBLISH_KEY:?must be set as a Protected + Masked CI/CD variable; if it is set and still empty here, this ref is not protected (CONTRIBUTING > Registry credentials in CI)}"
+      # Docker CLI 28.3+ reads DOCKER_AUTH_CONFIG ahead of ~/.docker/config.json, so
+      # left set it overrides this login and buildx pushes on the read-only mirror
+      # credential. The runner has already pulled the job images with it, and every
+      # base image the build pulls comes through the mirror this login covers.
+      unset DOCKER_AUTH_CONFIG
       echo "$REGISTRY_PUBLISH_KEY" | docker login "$DEP_IMAGE_REGISTRY" -u api --password-stdin
     # The dind service daemon comes up a few seconds after the job container, so the
     # first command that talks to it races startup ("Cannot connect to the Docker
@@ -2881,8 +2890,8 @@ publish-image:
     # pull-through mirror instead of the public registries directly.
     - |
       NODE_IMAGE="${DEP_IMAGE_REGISTRY}/library/node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e"
-      SDK_IMAGE="${DEP_IMAGE_REGISTRY}/dotnet/sdk:10.0-alpine@sha256:044eb0d119adb0b9f8a2a9ad039742d61aa70ff17a8e9d67648464250da0193e"
-      RUNTIME_IMAGE="${DEP_IMAGE_REGISTRY}/dotnet/runtime-deps:10.0-alpine@sha256:f6805049ef0969622875474e9f7e6c0e9110c04a03de9d7e76d1fbd907b4324f"
+      SDK_IMAGE="${DEP_IMAGE_REGISTRY}/dotnet/sdk:11.0-alpine@sha256:92a0af16d2c12d44bcbac29e985153764654e7242a42f3627cb5e03aa0a71a73"
+      RUNTIME_IMAGE="${DEP_IMAGE_REGISTRY}/dotnet/runtime-deps:11.0-alpine@sha256:2e83f615eba9c3f3cdb95d0ea6599ac427589c9cdb1eeb79132954b2dca9a18f"
     # Fail fast, with a readable message, if the mirror is missing a linux/arm64 manifest for
     # either multi-arch base image, rather than surfacing as a bare "no match for platform" deep
     # inside the multi-stage buildx log below. NODE_IMAGE is skipped: both Dockerfiles pin it to
@@ -2960,7 +2969,7 @@ publish-image:
 # One coordinate per composition root, mirroring the two images: `Dependably` carries
 # Dependably.pdb + Dependably.Core.pdb + Dependably.Management.pdb; `Dependably.Edge`
 # carries Dependably.Edge.pdb + Dependably.Core.pdb. Both platforms' PDBs are packed
-# into the one archive under lib/net10.0/<buildkit-platform>/ so an amd64/arm64 PDB-GUID
+# into the one archive under lib/net11.0/<buildkit-platform>/ so an amd64/arm64 PDB-GUID
 # mismatch — Portable PDBs are RID-agnostic IL metadata, so there should not be one, but
 # this does not assume it — still ships both SSQP keys; NuGetSymbolIndexer indexes every
 # `.pdb` entry in the archive independently and keys strictly off the PDB's own embedded
@@ -3000,7 +3009,7 @@ publish-image:
 publish-symbols:
   stage: release
   extends: .runs-on-ci-main
-  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:5b10f432ef3da1b8d4c7eb6c487f2f5a8f096bc91145e68878dd4a5019afde11
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
   # Matches publish-image and every other publish/deploy job in this file: pin to a
   # trusted runner class rather than letting it land on any available (including
   # untrusted self-hosted) runner.
@@ -3055,10 +3064,10 @@ publish-symbols:
         for platform_dir in symbols-export/"$flavor_dir"/*/; do
           [ -d "$platform_dir" ] || continue
           platform=$(basename "$platform_dir")
-          mkdir -p "$workdir/lib/net10.0/$platform"
+          mkdir -p "$workdir/lib/net11.0/$platform"
           for pdb in "$@"; do
             if [ -f "$platform_dir$pdb" ]; then
-              cp "$platform_dir$pdb" "$workdir/lib/net10.0/$platform/$pdb"
+              cp "$platform_dir$pdb" "$workdir/lib/net11.0/$platform/$pdb"
               found=$((found + 1))
             fi
           done
